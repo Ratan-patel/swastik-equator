@@ -10,7 +10,7 @@ Standalone corporate website for **Swastik Equator** (New Delhi, India · Remote
 | **Cloudflare Pages** | `https://swastik-equator.pages.dev` | Connect `Ratan-patel/swastik-equator` in Cloudflare Dashboard |
 | **Netlify** | `https://swastik-equator.netlify.app` | [Deploy to Netlify](https://app.netlify.com/start/deploy?repository=https://github.com/Ratan-patel/swastik-equator) |
 
-Current live mirror: **https://ratan-patel.github.io/swastik-equator/**
+Current **live Vercel URL** (A+ CSP/HSTS headers): **https://ratan-patel.vercel.app/swastik-equator/** (backup: https://free-super-agent-ratan.vercel.app/swastik-equator/ & https://ratan-patel.github.io/swastik-equator/)
 
 ## Features
 - Responsive corporate design with Dark Executive / Light Boardroom theme toggle & animated orbital Equator Cyber-Globe
