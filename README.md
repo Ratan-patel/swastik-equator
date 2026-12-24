@@ -1,6 +1,6 @@
 # Swastik Equator — Enterprise Cybersecurity & AI Defense
 
-Standalone corporate website for **Swastik Equator** (New Delhi, India · Remote-First Worldwide), founded by **Ratan Kumar Patel** (CEH v12, MS Cybersecurity).
+Standalone corporate website for **Swastik Equator** (New Delhi, India · Remote-First Worldwide).
 
 ## Clean Free HTTPS Domains (1-Click Deploy — Zero `github.io` in URL)
 
