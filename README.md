@@ -1,24 +1,18 @@
 # Swastik Equator — Enterprise Cybersecurity & AI Defense
 
-Standalone corporate website for **Swastik Equator** (New Delhi, India · Remote-First Worldwide).
+Standalone enterprise corporate cybersecurity website for **Swastik Equator** (New Delhi, India · Remote-First Worldwide).
 
-## Clean Free HTTPS Domains (1-Click Deploy — Zero `github.io` in URL)
+**Live Corporate URL (A+ CSP/HSTS Headers):** **https://swastik-equator.vercel.app/**
 
-| Platform | Target Free URL | 1-Click Deploy |
-|---|---|---|
-| **Vercel (Recommended)** | `https://swastik-equator.vercel.app` | [Import to Vercel](https://vercel.com/new/import?s=https://github.com/Ratan-patel/swastik-equator) |
-| **Cloudflare Pages** | `https://swastik-equator.pages.dev` | Connect `Ratan-patel/swastik-equator` in Cloudflare Dashboard |
-| **Netlify** | `https://swastik-equator.netlify.app` | [Deploy to Netlify](https://app.netlify.com/start/deploy?repository=https://github.com/Ratan-patel/swastik-equator) |
-
-**Live Corporate URL** (A+ CSP/HSTS headers): **https://swastik-equator.vercel.app/**
-
-## Features
-- Responsive corporate design with Dark Executive / Light Boardroom theme toggle & animated orbital Equator Cyber-Globe
-- 6 enterprise practice areas with deliverables modal (Managed SOC/MDR, VAPT & Red Teaming, AI & Agentic Security ASI01–ASI10, Cloud Zero-Trust, GRC/SOC 2/DPDP Act, Incident Response & CTI)
-- Industry verticals tabs (BFSI, SaaS & AI, Healthcare, E-Commerce, Critical Cloud, Enterprise/Edu)
-- Interactive 8-domain **Security Posture Self-Assessment** (0–100 score, 30/60/90-day roadmap, `.MD` / `.JSON` export)
-- **Built-In Live Free AI Security Advisor** with automatic multi-provider failover and `ASI03` outbound secret redaction
-- Client-side Assessment / RFP Scoping Brief Builder (`Email`, `WhatsApp`, `Copy`)
-- Strict security headers configured in both `vercel.json` and `netlify.toml` (HSTS, CSP, `X-Frame-Options: DENY`, `nosniff`, `Permissions-Policy`)
-- SEO, Open Graph, Twitter Card & JSON-LD (`Organization`, `ProfessionalService`, `FAQPage`)
-- Ready-to-post launch kit in [PROMOTION_KIT.md](PROMOTION_KIT.md)
+## Highlights
+- **Enterprise Design System**: Obsidian Midnight (Dark Executive) & Light Boardroom themes, pure inline vector SVG iconography (zero emojis), infinite standards marquee, bespoke WebP/JPEG 3D defense visuals (`assets/`), and active scroll-spy navigation.
+- **Interactive Global Mesh HUD**: Animated orbital meridian canvas with signal pulses and live UTC framework status panel.
+- **6 Core Practice Areas**: Managed SOC/MDR, VAPT & Red Teaming, AI & Agentic Security (OWASP ASI01–ASI10), Cloud Zero-Trust, GRC / ISO 27001 / SOC 2 / DPDP Act, and Incident Response & CTI — with rich deliverables specification modals.
+- **Defense Platform Showcase**: Interactive machine-readable evidence terminal (`SARIF 2.1.0`, `ASI03 Redaction`, `RoE Ledger`) and architecture specs.
+- **Industry Verticals Matrix**: Sector playbooks with MITRE ATT&CK TTP mappings across BFSI, SaaS/AI, Healthcare, E-Commerce, Critical Cloud, and Enterprise/Edu.
+- **100% Client-Side Security Diagnostic Suite**:
+  - **NIST CSF 2.0 Posture Self-Assessment** with animated radial SVG gauge, 30/60/90-day roadmap, `.MD` / `.JSON` export, and printable PDF report.
+  - **HTTP Security Headers & CSP Auditor** grading HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `COOP` (`A+` to `F`) with copy-paste hardened Nginx config.
+- **Live Corporate AI Security Advisor**: Multi-provider auto-failover with safe DOM markdown rendering and in-browser `ASI03` outbound secret redaction.
+- **Engagement Models, Research Desk & Trust Center**: Transparent sprint/retainer/GRC tiers, technical advisory reader modal, verifiable site security controls, and NDA-ready RFP brief builder (`Email`, `WhatsApp`, `Copy`, `Download .TXT`).
+- **A+ Security Headers**: Strict CSP, HSTS preload, `X-Frame-Options: DENY`, `nosniff`, and `Permissions-Policy` in both `vercel.json` and `netlify.toml`.

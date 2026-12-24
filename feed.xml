@@ -5,14 +5,21 @@
     <link>https://swastik-equator.vercel.app/</link>
     <description>Managed SOC/MDR, VAPT &amp; Red Teaming, OWASP Agentic Top 10 (2026) ASI01-ASI10 audits, Cloud Zero-Trust, ISO 27001 / SOC 2 / DPDP Act readiness, and Incident Response.</description>
     <language>en</language>
-    <lastBuildDate>Thu, 24 Dec 2026 19:38:00 +0000</lastBuildDate>
+    <lastBuildDate>Thu, 24 Dec 2026 20:55:00 +0000</lastBuildDate>
     <atom:link href="https://swastik-equator.vercel.app/feed.xml" rel="self" type="application/rss+xml" />
     <item>
-      <title>Swastik Equator Corporate Website — Free Security Posture Check &amp; Live AI Advisor</title>
+      <title>Swastik Equator Enterprise Platform Upgrade — Security Tools Suite &amp; Research Desk</title>
       <link>https://swastik-equator.vercel.app/</link>
-      <guid>https://swastik-equator.vercel.app/</guid>
+      <guid>https://swastik-equator.vercel.app/#upgrade-2026-12</guid>
+      <pubDate>Thu, 24 Dec 2026 20:55:00 +0000</pubDate>
+      <description>Major corporate redesign of Swastik Equator featuring bespoke AI defense &amp; SOC architecture visuals, live evidence preview terminal (SARIF 2.1.0, ASI03, RoE), HTTP Security Headers &amp; CSP Auditor, animated NIST CSF 2.0 Posture Gauge, Research Briefings reader, Engagement Models, and Trust Center.</description>
+    </item>
+    <item>
+      <title>Hardening MCP Tool Servers Against OWASP ASI02 &amp; ASI05</title>
+      <link>https://swastik-equator.vercel.app/#research</link>
+      <guid>https://swastik-equator.vercel.app/#research-mcp</guid>
       <pubDate>Thu, 24 Dec 2026 19:38:00 +0000</pubDate>
-      <description>Launch of the official Swastik Equator corporate cybersecurity site featuring 6 enterprise practices, interactive 8-domain NIST CSF 2.0 posture self-assessment, and Built-In Live AI Security Advisor with ASI03 secret redaction.</description>
+      <description>Practical authorization boundaries, SSRF egress allowlists, secret-redaction proxies, and human-in-the-loop approval gates for autonomous enterprise agents.</description>
     </item>
   </channel>
 </rss>
