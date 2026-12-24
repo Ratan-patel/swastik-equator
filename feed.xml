@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Swastik Equator — Enterprise Cybersecurity &amp; AI Defense</title>
+    <link>https://swastik-equator.vercel.app/</link>
+    <description>Managed SOC/MDR, VAPT &amp; Red Teaming, OWASP Agentic Top 10 (2026) ASI01-ASI10 audits, Cloud Zero-Trust, ISO 27001 / SOC 2 / DPDP Act readiness, and Incident Response.</description>
+    <language>en</language>
+    <lastBuildDate>Thu, 24 Dec 2026 19:38:00 +0000</lastBuildDate>
+    <atom:link href="https://swastik-equator.vercel.app/feed.xml" rel="self" type="application/rss+xml" />
+    <item>
+      <title>Swastik Equator Corporate Website — Free Security Posture Check &amp; Live AI Advisor</title>
+      <link>https://swastik-equator.vercel.app/</link>
+      <guid>https://swastik-equator.vercel.app/</guid>
+      <pubDate>Thu, 24 Dec 2026 19:38:00 +0000</pubDate>
+      <description>Launch of the official Swastik Equator corporate cybersecurity site featuring 6 enterprise practices, interactive 8-domain NIST CSF 2.0 posture self-assessment, and Built-In Live AI Security Advisor with ASI03 secret redaction.</description>
+    </item>
+  </channel>
+</rss>

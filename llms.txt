@@ -1,0 +1,26 @@
+# Swastik Equator — Enterprise Cybersecurity & AI Defense
+
+> Official corporate website: https://swastik-equator.vercel.app/
+> Headquarters: New Delhi, India (Remote-First Worldwide)
+
+## Overview
+Swastik Equator is an enterprise cybersecurity and AI defense practice serving CISOs, engineering teams, FinTech/BFSI, SaaS, AI startups, healthcare, and global organizations. Every active engagement runs under signed Rules of Engagement (RoE).
+
+## Core Practices
+1. **Managed Detection & Response (SOC / MDR):** SIEM/SOAR tuning, Sigma detection-as-code, threat hunting, CERT-In 6-hour incident alignment.
+2. **Offensive Security, VAPT & Red Teaming:** Web, API, mobile, network, and cloud penetration testing with CVSS v4.0 scoring, SARIF 2.1.0 outputs, and verification retests.
+3. **AI & Agentic Security (LLM Red Teaming):** OWASP Top 10 for Agentic Applications (2026) ASI01–ASI10 audits, prompt injection, RAG memory poisoning, MCP tool permission audits, secret-redaction controls.
+4. **Cloud, DevSecOps & Zero-Trust Architecture:** AWS, Azure, GCP, Kubernetes RBAC, Terraform IaC baselines, SBOM/Trivy supply-chain scanning.
+5. **GRC, ISO/IEC 27001, SOC 2 & DPDP Act 2023 Readiness:** Evidence-backed control engineering and pre-audit advisory.
+6. **Incident Response, DFIR & Authorized Dark Web CTI:** NIST SP 800-61 Rev. 3 containment playbooks, credential-exposure monitoring, breach tabletop exercises.
+
+## Free Interactive Tools (No Sign-Up Required)
+- **Security Posture Self-Assessment:** 8 NIST CSF 2.0 / OWASP Agentic domains, instant 0–100 score, 30/60/90-day roadmap, `.MD` / `.JSON` export.
+- **Built-In Live AI Security Advisor:** Defensive security chat with automatic ASI03 outbound secret redaction (zero API key setup).
+
+## Contact & Ecosystem
+- Email: patelratan460@gmail.com
+- WhatsApp: https://wa.me/918700914564
+- GitHub (Swastik Equator Repo): https://github.com/Ratan-patel/swastik-equator
+- Swastik Equator AI Workbench: https://ratan-patel.github.io/ratan-ai.html
+- SE Super Agent v2.5.1 / Operation Vajra v2.9.1: https://ratan-patel.github.io/downloads.html
