@@ -1,6 +1,7 @@
 # Swastik Equator — Enterprise Cybersecurity & AI Defense
 
 > Official corporate website: https://swastik-equator.vercel.app/
+> Founder: Ratan Kumar Patel (https://ratan-patel.github.io/)
 > Headquarters: New Delhi, India (Remote-First Worldwide)
 
 ## Overview
