@@ -15,4 +15,5 @@ Standalone enterprise corporate cybersecurity website for **Swastik Equator** (N
   - **HTTP Security Headers & CSP Auditor** grading HSTS, CSP, `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, and `COOP` (`A+` to `F`) with copy-paste hardened Nginx config.
 - **Live Corporate AI Security Advisor**: Multi-provider auto-failover with safe DOM markdown rendering and in-browser `ASI03` outbound secret redaction.
 - **Engagement Models, Research Desk & Trust Center**: Transparent sprint/retainer/GRC tiers, technical advisory reader modal, verifiable site security controls, and NDA-ready RFP brief builder (`Email`, `WhatsApp`, `Copy`, `Download .TXT`).
-- **A+ Security Headers**: Strict CSP, HSTS preload, `X-Frame-Options: DENY`, `nosniff`, and `Permissions-Policy` in both `vercel.json` and `netlify.toml`.
+- **A+ Security Headers & Global SEO/GEO**: Strict CSP, HSTS preload, `X-Frame-Options: DENY`, `nosniff`, `Permissions-Policy`, AI-crawler-ready `robots.txt`, enriched `Organization` + `Person` (`founder`) JSON-LD, and global `areaServed`.
+- **Global Delivery & Outreach Kit**: Multi-region timezone matrix (`EST/PST`, `GMT/CET`, `GST`, `SGT/AEST`, `IST`), representative scope blueprints, indicative USD/INR pricing, and ready-to-use international directory/outreach copy in [GLOBAL_PROMOTION_KIT.md](GLOBAL_PROMOTION_KIT.md).

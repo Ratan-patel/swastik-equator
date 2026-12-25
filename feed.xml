@@ -1,18 +1,18 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
   <channel>
-    <title>Swastik Equator — Enterprise Cybersecurity &amp; AI Defense</title>
+    <title>Swastik Equator — Global Ethical Hacking, AI Defense &amp; Enterprise Cybersecurity</title>
     <link>https://swastik-equator.vercel.app/</link>
-    <description>Managed SOC/MDR, VAPT &amp; Red Teaming, OWASP Agentic Top 10 (2026) ASI01-ASI10 audits, Cloud Zero-Trust, ISO 27001 / SOC 2 / DPDP Act readiness, and Incident Response.</description>
+    <description>International enterprise cybersecurity firm founded by Ratan Kumar Patel (CEH v12, MS Cybersecurity). Serving US, UK, EU, UAE, APAC &amp; India: VAPT, Red Teaming, OWASP Agentic AI Audits (ASI01-ASI10), Managed SOC/MDR, Cloud Zero-Trust, SOC 2, ISO 27001, GDPR, NIS2, DPDP Act &amp; Incident Response.</description>
     <language>en</language>
-    <lastBuildDate>Thu, 24 Dec 2026 20:55:00 +0000</lastBuildDate>
+    <lastBuildDate>Fri, 25 Dec 2026 12:50:00 +0000</lastBuildDate>
     <atom:link href="https://swastik-equator.vercel.app/feed.xml" rel="self" type="application/rss+xml" />
     <item>
-      <title>Swastik Equator Enterprise Platform Upgrade — Security Tools Suite &amp; Research Desk</title>
-      <link>https://swastik-equator.vercel.app/</link>
-      <guid>https://swastik-equator.vercel.app/#upgrade-2026-12</guid>
-      <pubDate>Thu, 24 Dec 2026 20:55:00 +0000</pubDate>
-      <description>Major corporate redesign of Swastik Equator featuring bespoke AI defense &amp; SOC architecture visuals, live evidence preview terminal (SARIF 2.1.0, ASI03, RoE), HTTP Security Headers &amp; CSP Auditor, animated NIST CSF 2.0 Posture Gauge, Research Briefings reader, Engagement Models, and Trust Center.</description>
+      <title>Swastik Equator Expands Global Remote Delivery &amp; Representative Scope Blueprints</title>
+      <link>https://swastik-equator.vercel.app/#global</link>
+      <guid>https://swastik-equator.vercel.app/#global-2026-12</guid>
+      <pubDate>Fri, 25 Dec 2026 12:50:00 +0000</pubDate>
+      <description>Global delivery coverage across EST/PST, GMT/CET, GST, SGT/AEST, and IST with Mutual NDA/RoE readiness, indicative USD/INR engagement tiers, and representative ethical hacking blueprints for FinTech APIs, AI/MCP agents, and multi-cloud estates.</description>
     </item>
     <item>
       <title>Hardening MCP Tool Servers Against OWASP ASI02 &amp; ASI05</title>

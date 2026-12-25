@@ -1202,19 +1202,23 @@ server_tokens off;`;
   function makeBrief() {
     const org = ($("#reqOrg")?.value || "").trim();
     const email = ($("#reqEmail")?.value || "").trim();
+    const region = $("#reqRegion")?.value || "International (Remote · USD)";
     const sector = $("#reqSector")?.value || "General Enterprise";
     const service = $("#reqService")?.value || "General Advisory";
     const timeline = $("#reqTimeline")?.value || "Within 30 days";
     const scope = ($("#reqScope")?.value || "").trim();
+    const wantNda = $("#reqNda")?.checked;
     return [
-      "SWASTIK EQUATOR — SECURITY ASSESSMENT BRIEF",
-      "-------------------------------------------",
+      "SWASTIK EQUATOR — INTERNATIONAL SECURITY BRIEF",
+      "----------------------------------------------",
       `Date (UTC):   ${new Date().toISOString().slice(0, 10)}`,
       `Organization: ${org}`,
       `Work Email:   ${email}`,
+      `Region/Bill:  ${region}`,
       `Sector:       ${sector}`,
       `Capability:   ${service}`,
       `Timeline:     ${timeline}`,
+      `NDA/RoE Pack: ${wantNda ? "Yes — please send Mutual NDA + RoE template first" : "To be confirmed on call"}`,
       `Scope Notes:  ${scope || "To be finalized during scoping call"}`,
       "",
       "Authorization Mandate: Written Rules of Engagement (RoE) required strictly before active testing."

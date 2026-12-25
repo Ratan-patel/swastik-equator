@@ -1744,9 +1744,108 @@ code, pre { font-family: var(--font-mono); }
   .globe-chip:last-child { border-bottom: none; }
 }
 
+/* Global Delivery & Blueprints */
+.grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+.region-card {
+  border-radius: 14px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 20px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.region-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+.region-card .reg-tz {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  color: var(--cyan);
+  font-weight: 700;
+  text-transform: uppercase;
+}
+.region-card strong { font-size: 15.5px; line-height: 1.25; }
+.region-card span { font-size: 12.5px; color: var(--muted); line-height: 1.45; }
+.procurement-strip {
+  margin-top: 22px;
+  border-radius: 14px;
+  border: 1px solid var(--border-strong);
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.06), rgba(16, 185, 129, 0.05));
+  padding: 20px 24px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 18px;
+}
+.proc-item strong { display: block; font-size: 13.5px; margin-bottom: 3px; color: var(--text); }
+.proc-item span { display: block; font-size: 12.5px; color: var(--muted); line-height: 1.4; }
+.bp-card {
+  border-radius: var(--radius);
+  border: 1px solid var(--border);
+  background: var(--surface);
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.bp-card:hover { border-color: var(--border-strong); transform: translateY(-2px); }
+.bp-card h3 { margin: 0; font-size: 18px; line-height: 1.28; }
+.bp-row {
+  padding: 10px 12px;
+  border-radius: 9px;
+  background: var(--surface-2);
+  border: 1px solid var(--border-subtle);
+  font-size: 12.8px;
+  color: var(--text-soft);
+}
+.bp-row b {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--cyan);
+  margin-bottom: 2px;
+}
+.price-alt {
+  display: block;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--emerald);
+  margin-top: 4px;
+}
+.cred-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin: 0 0 14px;
+}
+.check-inline {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+  color: var(--text-soft);
+  margin-bottom: 14px;
+  cursor: pointer;
+}
+.check-inline input { width: 16px; height: 16px; accent-color: var(--cyan); cursor: pointer; }
+@media (max-width: 1080px) {
+  .grid-5 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .procurement-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 600px) {
+  .grid-5, .procurement-strip { grid-template-columns: 1fr; }
+}
+
 /* Print Stylesheet for Executive Posture Report */
 @media print {
-  .promo-bar, .site-header, .fab-ai, .hero, .standards-band, #why, #services, #platforms, #industries, #ai-advisor, #engagements, #research, #methodology, #trust, #contact, .site-footer, .tool-tabs { display: none !important; }
+  .promo-bar, .site-header, .fab-ai, .hero, .standards-band, #why, #services, #platforms, #global, #blueprints, #industries, #ai-advisor, #engagements, #research, #methodology, #trust, #contact, .site-footer, .tool-tabs { display: none !important; }
   body { background: #fff; color: #000; }
   .band, .band.alt { padding: 0; border: none; background: #fff; }
   .tool-pane { display: none !important; }
