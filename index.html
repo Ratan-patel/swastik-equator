@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Swastik Equator — Global Ethical Hacking, AI Defense &amp; Enterprise Cybersecurity</title>
-  <meta name="description" content="Swastik Equator is a global enterprise cybersecurity, ethical hacking &amp; AI defense firm founded by Ratan Kumar Patel (CEH v12, MS Cybersecurity). Serving US, UK, EU, UAE, APAC &amp; India remotely: VAPT &amp; Red Teaming, OWASP Agentic AI Audits (ASI01–ASI10), Managed SOC/MDR, Cloud Zero-Trust, SOC 2 / ISO 27001 / GDPR / NIS2 / DPDP readiness &amp; Incident Response." />
+  <meta name="description" content="Swastik Equator by Ratan Kumar Patel (CEH v12): Remote global VAPT, Red Teaming, OWASP Agentic AI audits, Cloud Zero-Trust, SOC 2, ISO 27001 &amp; DPDP readiness." />
   <meta name="keywords" content="Swastik Equator, Ratan Kumar Patel, international cybersecurity firm, ethical hacking company, remote penetration testing services, VAPT red teaming, AI security audit, OWASP Agentic Top 10, LLM red teaming, managed SOC MDR, cloud zero trust, GDPR NIS2 SOC 2 ISO 27001, PCI-DSS 4.0, DPDP Act 2023, CERT-In, cybersecurity consulting USA UK UAE Singapore India" />
   <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="author" content="Ratan Kumar Patel — Swastik Equator" />
@@ -208,7 +208,7 @@
   <!-- Enterprise Header -->
   <header class="site-header">
     <div class="container header-inner">
-      <a href="#top" class="brand" aria-label="Swastik Equator Home">
+      <a href="#top" class="brand">
         <img src="./favicon.svg" alt="Swastik Equator shield emblem" class="brand-mark" width="36" height="36" />
         <div class="brand-text">
           <strong>SWASTIK EQUATOR</strong>
@@ -507,9 +507,9 @@
             <div class="terminal-bar">
               <div class="term-dots" aria-hidden="true"><span></span><span></span><span></span></div>
               <div class="term-tabs" role="tablist">
-                <button type="button" class="term-tab active" data-term="sarif">SARIF 2.1.0</button>
-                <button type="button" class="term-tab" data-term="asi03">ASI03 Redaction</button>
-                <button type="button" class="term-tab" data-term="roe">RoE Ledger</button>
+                <button type="button" role="tab" aria-selected="true" class="term-tab active" data-term="sarif">SARIF 2.1.0</button>
+                <button type="button" role="tab" aria-selected="false" class="term-tab" data-term="asi03">ASI03 Redaction</button>
+                <button type="button" role="tab" aria-selected="false" class="term-tab" data-term="roe">RoE Ledger</button>
               </div>
             </div>
             <pre class="terminal-body" id="terminalOutput"></pre>
@@ -793,7 +793,7 @@
           </div>
 
           <form class="ai-form" id="aiForm">
-            <input type="text" id="aiInput" placeholder="Ask about VAPT, cloud Zero-Trust, LLM security, ISO 27001, or IR playbooks..." autocomplete="off" />
+            <input type="text" id="aiInput" aria-label="Ask the AI Security Advisor" placeholder="Ask about VAPT, cloud Zero-Trust, LLM security, ISO 27001, or IR playbooks..." autocomplete="off" />
             <button type="submit" class="btn btn-primary btn-sm" id="aiSend">Ask Advisor →</button>
           </form>
           <div class="ai-note">Automatic multi-provider failover gateway with client-side ASI03 secret redaction. AI responses are advisory guidance for authorized defensive use only.</div>
