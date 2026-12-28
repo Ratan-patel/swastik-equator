@@ -353,7 +353,7 @@ status        : SIGNED_ROE_VERIFIED`
       title: "Managed Detection & Response (SOC / MDR)",
       subtitle: "Continuous telemetry engineering, detection-as-code & threat hunting",
       timeline: "Onboarding: 2–4 Weeks · Ongoing Retainer",
-      frameworks: "NIST CSF 2.0 · MITRE ATT&CK v16 · Sigma · CERT-In 2022",
+      frameworks: "NIST CSF 2.0 · MITRE ATT&CK v20 · Sigma v2 · CERT-In 2022 · EU CRA Art. 14",
       deliverables: [
         "SIEM/log-pipeline architecture review and high-signal alert noise reduction",
         "MITRE ATT&CK-mapped Sigma detection rules tailored to cloud & identity logs",
@@ -365,7 +365,7 @@ status        : SIGNED_ROE_VERIFIED`
       title: "Offensive Security, VAPT & Red Teaming",
       subtitle: "Manual-first penetration testing across web, API, mobile, network & cloud",
       timeline: "Typical Sprint: 1–3 Weeks + Retest",
-      frameworks: "OWASP Top 10:2025 · API Top 10 · WSTG v4.2 · PTES · CVSS v4.0",
+      frameworks: "OWASP Top 10:2025 · ASVS 5.0 · API Top 10 · WSTG v4.2 · CVSS v4.0 + EPSS v4",
       deliverables: [
         "Business-logic, OAuth2/JWT, SSRF, injection & privilege-escalation testing",
         "Reproducible PoC evidence, CVSS v4.0 scoring & SARIF 2.1.0 CI/CD exports",
@@ -389,7 +389,7 @@ status        : SIGNED_ROE_VERIFIED`
       title: "Cloud, DevSecOps & Zero-Trust Architecture",
       subtitle: "Securing AWS, Azure, GCP, Kubernetes, Terraform & CI/CD supply chains",
       timeline: "Typical Engagement: 2–4 Weeks",
-      frameworks: "CIS Benchmarks · SLSA · NIST SP 800-207 (Zero Trust)",
+      frameworks: "CIS Benchmarks · SLSA v1.2 · CycloneDX 1.7 · OpenVEX · NIST SP 800-207",
       deliverables: [
         "IAM least-privilege review, cross-account trust & workload identity audit",
         "Kubernetes RBAC, network-policy, container image & SBOM supply-chain checks",
@@ -1270,21 +1270,31 @@ server_tokens off;`;
   );
   $$(".reveal").forEach((el) => io.observe(el));
 
-  /* -------- Interactive PQC, MCP 2026 & CycloneDX 1.6 CBOM Lab -------- */
+  /* -------- Interactive PQC, MCP 2026, CycloneDX 1.7 CBOM, EPSS/KEV & OpenVEX/Sigma v2 Lab -------- */
   let labTab = "pqc";
   let lastCbom = "";
+  let lastDownloadName = "swastik-equator-cbom.json";
+  let lastDownloadMime = "application/json";
   const LAB_META = {
     pqc: {
-      label: "Paste TLS / SSH / crypto config snippet (local PQC check):",
-      sample: "ssl_protocols TLSv1.1 TLSv1.3;\nssl_ciphers RC4-SHA:AES-256-GCM;\n# Try adding: X25519MLKEM768 ML-DSA-65"
+      label: "Paste TLS / SSH / crypto config snippet (FIPS 203/204/205 check):",
+      sample: "ssl_protocols TLSv1.1 TLSv1.3;\nssl_ciphers RC4-SHA:AES-256-GCM;\n# Try adding: X25519MLKEM768 ML-DSA-65 SLH-DSA-SHA2-128s"
     },
     mcp: {
       label: "Paste MCP headers / config JSON (MCP 2026-07-28 stateless audit):",
-      sample: 'Mcp-Session-Id: legacy-123\nauth: implicit\nMcp-Method: tools/call\nallow_all: true'
+      sample: "Mcp-Session-Id: legacy-123\nauth: implicit\nMcp-Method: tools/call\nallow_all: true"
     },
     cbom: {
-      label: "Comma-separated cryptographic algorithms for CycloneDX 1.6 CBOM:",
-      sample: "X25519MLKEM768, ML-DSA-65, AES-256-GCM, SHA-384, RSA-2048"
+      label: "Comma-separated cryptographic algorithms for CycloneDX 1.7 CBOM:",
+      sample: "X25519MLKEM768, ML-DSA-65, SLH-DSA-SHA2-128s, AES-256-GCM, SHA-384, RSA-2048"
+    },
+    epss: {
+      label: "Enter CVSS v4.0 score, EPSS v4 %, and optional 'kev' flag:",
+      sample: "9.4 48.5 kev exposed"
+    },
+    vex: {
+      label: "Format: 'product | CVE-2026-XXXX | not_affected' (OpenVEX) OR 'sigma | title | indicator | attack.ta0005':",
+      sample: "swastik-gateway | CVE-2026-4242 | not_affected"
     }
   };
   const labInput = $("#labInput");
@@ -1294,8 +1304,12 @@ server_tokens off;`;
 
   $$("[data-labtab]").forEach((btn) => {
     btn.addEventListener("click", () => {
-      $$("[data-labtab]").forEach((b) => b.classList.remove("active"));
+      $$("[data-labtab]").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-selected", "false");
+      });
       btn.classList.add("active");
+      btn.setAttribute("aria-selected", "true");
       labTab = btn.dataset.labtab;
       if (labLabel) labLabel.textContent = LAB_META[labTab].label;
       if (labInput) labInput.placeholder = LAB_META[labTab].sample;
@@ -1317,15 +1331,16 @@ server_tokens off;`;
         ["SHA-1", /\bsha-?1\b/i, "CRITICAL", "Replace with SHA-256 / SHA-384"],
         ["RC4/3DES", /\b(?:rc4|3des|des-cbc)\b/i, "CRITICAL", "Replace with AES-256-GCM / ChaCha20-Poly1305"],
         ["Legacy TLS (<1.2)", /\btlsv?1(?:\.[01])?(?!\.\d)\b/i, "CRITICAL", "Enforce TLS 1.3 with hybrid PQC"],
-        ["RSA-1024/2048", /\brsa[-_ ]?(?:1024|2048)\b/i, "HIGH", "Plan migration to FIPS 204 ML-DSA-65/87"],
+        ["RSA-1024/2048", /\brsa[-_ ]?(?:1024|2048)\b/i, "HIGH", "Plan migration to FIPS 204 ML-DSA / FIPS 205 SLH-DSA"],
         ["Classic ECC/DH", /\b(?:ecdsa|ecdh|dhparam|dhe-rsa)\b/i, "HIGH", "Enable hybrid X25519MLKEM768 key exchange"]
       ];
       const hits = checks.filter((c) => c[1].test(raw));
       const hybrid = /ml-?kem|x25519mlkem768|ml-?dsa|slh-?dsa/i.test(raw);
+      const slh = /slh-?dsa|sphincs\+?/i.test(raw);
       const score = Math.max(0, Math.min(100, 100 - hits.reduce((a, h) => a + (h[2] === "CRITICAL" ? 28 : 14), 0) + (hybrid ? 10 : 0)));
       const lines = [
-        "NIST FIPS 203 (ML-KEM) / FIPS 204 (ML-DSA) READINESS",
-        `Score: ${score}/100 | Hybrid PQC Detected: ${hybrid ? "YES" : "NO"}`,
+        "NIST FIPS 203 (ML-KEM) / FIPS 204 (ML-DSA) / FIPS 205 (SLH-DSA) READINESS",
+        `Score: ${score}/100 | Hybrid PQC: ${hybrid ? "YES" : "NO"} | SLH-DSA: ${slh ? "YES" : "NO"}`,
         hits.length ? "\nFindings:\n" + hits.map((h) => ` - [${h[2]}] ${h[0]} -> ${h[3]}`).join("\n") : "\nNo quantum-vulnerable or legacy primitives matched."
       ];
       if (labOut) labOut.textContent = lines.join("\n");
@@ -1344,13 +1359,69 @@ server_tokens off;`;
           issues.length ? "\n" + issues.map((i) => " - " + i).join("\n") : "\nNo policy violations detected."
         ].join("\n");
       }
+    } else if (labTab === "epss") {
+      const nums = raw.match(/\d+(?:\.\d+)?/g) || [];
+      const cvss = Math.min(10, Math.max(0, parseFloat(nums[0] || "0")));
+      const epss = Math.min(100, Math.max(0, parseFloat(nums[1] || "0")));
+      const kev = /\bkev\b|\btrue\b|\byes\b/i.test(raw);
+      const exposed = /\bexposed\b|\bpublic\b/i.test(raw);
+      const composite = Math.min(100, Math.round(cvss * 4.5 + epss * 0.4 + (kev ? 25 : 0) + (exposed ? 10 : 0)));
+      const prio = (kev || (cvss >= 9 && epss >= 20) || composite >= 80) ? "P0-Immediate (24h SLA)" : (cvss >= 7 || epss >= 10 || composite >= 55) ? "P1-7d SLA" : (cvss >= 4 || epss >= 1 || composite >= 30) ? "P2-30d SLA" : "P3-Backlog";
+      const craReq = kev && (exposed || cvss >= 7);
+      if (labOut) {
+        labOut.textContent = [
+          "CVSS v4.0 + EPSS v4 + CISA KEV TRIAGE",
+          `CVSS: ${cvss} | EPSS: ${epss}% | KEV: ${kev ? "YES" : "NO"} | Exposed: ${exposed ? "YES" : "NO"}`,
+          `Composite Risk: ${composite}/100 -> ${prio}`,
+          `EU CRA Article 14 (active Sep 11, 2026): ${craReq ? "REQUIRED — 24h early warning / 72h ENISA notification" : "Not triggered (monitor CVEs continuously)"}`
+        ].join("\n");
+      }
+    } else if (labTab === "vex") {
+      const parts = raw.split("|").map((s) => s.trim());
+      if (parts[0].toLowerCase() === "sigma") {
+        const title = parts[1] || "Potential Indirect Prompt Injection";
+        const ind = (parts[2] || "IGNORE PREVIOUS INSTRUCTIONS").replace(/"/g, "'");
+        const tag = (parts[3] || "attack.aml_t0051").toLowerCase().replace(/[^a-z0-9._-]/g, "");
+        lastCbom = [
+          `title: ${title}`,
+          "status: experimental",
+          "description: Sigma v2 rule mapped to MITRE ATT&CK v20 / ATLAS.",
+          "tags:",
+          `  - ${tag}`,
+          "logsource:",
+          "  category: ai_gateway",
+          "detection:",
+          "  selection:",
+          `    message|contains: "${ind}"`,
+          "  condition: selection",
+          "level: high"
+        ].join("\n");
+        lastDownloadName = "swastik-equator-sigma-v2.yml";
+        lastDownloadMime = "text/yaml";
+      } else {
+        const prod = (parts[0] || "client-service").toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
+        const cve = (parts[1] || "CVE-2026-0000").toUpperCase().replace(/[^A-Z0-9-]/g, "");
+        const st = ["not_affected", "affected", "fixed", "under_investigation"].includes(parts[2]) ? parts[2] : "not_affected";
+        lastCbom = JSON.stringify({
+          "@context": "https://openvex.dev/ns/v0.2.0",
+          "@id": `https://swastik-equator.vercel.app/vex/${cve.toLowerCase()}`,
+          author: "Swastik Equator Security Engineering",
+          timestamp: new Date().toISOString(),
+          version: 1,
+          statements: [{ vulnerability: { name: cve }, products: [{ "@id": `pkg:generic/${prod}` }], status: st, ...(st === "not_affected" ? { justification: "vulnerable_code_not_in_execute_path" } : {}) }]
+        }, null, 2);
+        lastDownloadName = "swastik-equator-openvex.json";
+        lastDownloadMime = "application/json";
+      }
+      if (labOut) labOut.textContent = lastCbom;
+      if (btnDlCbom) { btnDlCbom.textContent = `Download ${lastDownloadName}`; btnDlCbom.style.display = "inline-flex"; }
     } else {
       const algs = raw.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean).slice(0, 30);
       const pqcRx = /ml-?kem|ml-?dsa|slh-?dsa|x25519mlkem/i;
       const safeRx = /ml-?kem|ml-?dsa|slh-?dsa|x25519mlkem|aes-?256|sha-?(?:256|384|512)|chacha20/i;
       const obj = {
         bomFormat: "CycloneDX",
-        specVersion: "1.6",
+        specVersion: "1.7",
         version: 1,
         metadata: {
           timestamp: new Date().toISOString(),
@@ -1368,12 +1439,14 @@ server_tokens off;`;
         }))
       };
       lastCbom = JSON.stringify(obj, null, 2);
+      lastDownloadName = "swastik-equator-cbom.json";
+      lastDownloadMime = "application/json";
       if (labOut) labOut.textContent = lastCbom;
-      if (btnDlCbom) btnDlCbom.style.display = "inline-flex";
+      if (btnDlCbom) { btnDlCbom.textContent = "Download cbom.json"; btnDlCbom.style.display = "inline-flex"; }
     }
   });
 
   btnDlCbom?.addEventListener("click", () => {
-    if (lastCbom) downloadFile("swastik-equator-cbom.json", lastCbom, "application/json");
+    if (lastCbom) downloadFile(lastDownloadName, lastCbom, lastDownloadMime);
   });
 })();

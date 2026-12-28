@@ -293,11 +293,15 @@
         <div class="marquee-track-viewport">
           <div class="marquee-track">
             <span class="std-pill">OWASP Top 10:2025</span>
+            <span class="std-pill">OWASP ASVS 5.0</span>
             <span class="std-pill">OWASP Agentic ASI01–10</span>
             <span class="std-pill">MCP 2026-07-28</span>
-            <span class="std-pill">NIST FIPS 203/204 PQC</span>
-            <span class="std-pill">CycloneDX 1.6 CBOM</span>
-            <span class="std-pill">MITRE ATT&amp;CK v16</span>
+            <span class="std-pill">NIST FIPS 203/204/205 PQC</span>
+            <span class="std-pill">CycloneDX 1.7 CBOM</span>
+            <span class="std-pill">OpenVEX v0.2.0</span>
+            <span class="std-pill">MITRE ATT&amp;CK v20</span>
+            <span class="std-pill">EU CRA Art. 14</span>
+            <span class="std-pill">CVSS 4.0 + EPSS v4</span>
             <span class="std-pill">NIST CSF 2.0</span>
             <span class="std-pill">NIST AI RMF</span>
             <span class="std-pill">ISO/IEC 27001:2022</span>
@@ -306,14 +310,18 @@
             <span class="std-pill">DPDP Act 2023</span>
             <span class="std-pill">CERT-In Directions 2022</span>
             <span class="std-pill">CIS Benchmarks</span>
-            <span class="std-pill">SLSA Supply Chain</span>
+            <span class="std-pill">SLSA v1.2 Supply Chain</span>
             <!-- Duplicate track for seamless CSS loop -->
             <span class="std-pill" aria-hidden="true">OWASP Top 10:2025</span>
+            <span class="std-pill" aria-hidden="true">OWASP ASVS 5.0</span>
             <span class="std-pill" aria-hidden="true">OWASP Agentic ASI01–10</span>
             <span class="std-pill" aria-hidden="true">MCP 2026-07-28</span>
-            <span class="std-pill" aria-hidden="true">NIST FIPS 203/204 PQC</span>
-            <span class="std-pill" aria-hidden="true">CycloneDX 1.6 CBOM</span>
-            <span class="std-pill" aria-hidden="true">MITRE ATT&amp;CK v16</span>
+            <span class="std-pill" aria-hidden="true">NIST FIPS 203/204/205 PQC</span>
+            <span class="std-pill" aria-hidden="true">CycloneDX 1.7 CBOM</span>
+            <span class="std-pill" aria-hidden="true">OpenVEX v0.2.0</span>
+            <span class="std-pill" aria-hidden="true">MITRE ATT&amp;CK v20</span>
+            <span class="std-pill" aria-hidden="true">EU CRA Art. 14</span>
+            <span class="std-pill" aria-hidden="true">CVSS 4.0 + EPSS v4</span>
             <span class="std-pill" aria-hidden="true">NIST CSF 2.0</span>
             <span class="std-pill" aria-hidden="true">NIST AI RMF</span>
             <span class="std-pill" aria-hidden="true">ISO/IEC 27001:2022</span>
@@ -322,7 +330,7 @@
             <span class="std-pill" aria-hidden="true">DPDP Act 2023</span>
             <span class="std-pill" aria-hidden="true">CERT-In Directions 2022</span>
             <span class="std-pill" aria-hidden="true">CIS Benchmarks</span>
-            <span class="std-pill" aria-hidden="true">SLSA Supply Chain</span>
+            <span class="std-pill" aria-hidden="true">SLSA v1.2 Supply Chain</span>
           </div>
         </div>
       </div>
@@ -766,13 +774,15 @@
       <div class="container">
         <div class="sec-head reveal">
           <span class="sec-kicker">Interactive Lab · Zero Upload</span>
-          <h2>Post-Quantum (PQC), MCP 2026 &amp; CycloneDX 1.6 CBOM Lab</h2>
-          <p>Validate TLS/SSH crypto configurations against NIST FIPS 203/204 (ML-KEM / ML-DSA), audit MCP 2026-07-28 stateless headers, or generate a downloadable CycloneDX 1.6 Cryptographic Bill of Materials — 100% inside your browser.</p>
+          <h2>PQC (FIPS 203/204/205), MCP 2026, CycloneDX 1.7 CBOM, EPSS/KEV &amp; Sigma v2 Lab</h2>
+          <p>Validate TLS/SSH crypto against NIST FIPS 203/204/205 (ML-KEM / ML-DSA / SLH-DSA), audit MCP 2026-07-28 headers, generate CycloneDX 1.7 CBOM or OpenVEX v0.2.0 statements, triage CVSS 4.0 + EPSS v4 + CISA KEV (EU CRA Art. 14), or build Sigma v2 ATT&amp;CK v20 rules — 100% locally in your browser.</p>
         </div>
         <div class="tabs" role="tablist" aria-label="Readiness lab tools">
-          <button type="button" class="tab-btn active" data-labtab="pqc">PQC Readiness (ML-KEM)</button>
-          <button type="button" class="tab-btn" data-labtab="mcp">MCP 2026-07-28 Audit</button>
-          <button type="button" class="tab-btn" data-labtab="cbom">CycloneDX 1.6 CBOM</button>
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-labtab="pqc">PQC Readiness (ML-KEM/SLH-DSA)</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-labtab="mcp">MCP 2026-07-28 Audit</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-labtab="cbom">CycloneDX 1.7 CBOM</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-labtab="epss">EPSS / KEV &amp; EU CRA</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-labtab="vex">OpenVEX / Sigma v2</button>
         </div>
         <div class="form-card reveal">
           <div class="field">
