@@ -1337,8 +1337,8 @@ server_tokens off;`;
 
   /* -------- Live Built-In Corporate AI Security Advisor -------- */
   const VERCEL_ENDPOINTS = [
-    "https://ratan-patel.vercel.app/api/chat",
-    "https://free-super-agent-ratan.vercel.app/api/chat"
+    "https://free-super-agent-ratan.vercel.app/api/chat",
+    "https://ratan-patel.vercel.app/api/chat"
   ];
   const POLL_URL = "https://text.pollinations.ai/openai/v1/chat/completions";
   const AI_TIMEOUT_MS = 12000;
