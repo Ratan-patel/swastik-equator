@@ -299,9 +299,9 @@
             <span class="std-pill">OWASP Top 10:2025</span>
             <span class="std-pill">OWASP Agentic ASI01–10</span>
             <span class="std-pill">MCP 2026-07-28</span>
-            <span class="std-pill">NIST FIPS 203/204 PQC</span>
-            <span class="std-pill">CycloneDX 1.6 CBOM</span>
-            <span class="std-pill">MITRE ATT&amp;CK v16</span>
+            <span class="std-pill">NIST FIPS 203/204/205 PQC</span>
+            <span class="std-pill">CycloneDX 1.7 CBOM</span>
+            <span class="std-pill">MITRE ATT&amp;CK v20</span>
             <span class="std-pill">NIST CSF 2.0</span>
             <span class="std-pill">NIST AI RMF</span>
             <span class="std-pill">ISO/IEC 27001:2022</span>
@@ -315,9 +315,9 @@
             <span class="std-pill" aria-hidden="true">OWASP Top 10:2025</span>
             <span class="std-pill" aria-hidden="true">OWASP Agentic ASI01–10</span>
             <span class="std-pill" aria-hidden="true">MCP 2026-07-28</span>
-            <span class="std-pill" aria-hidden="true">NIST FIPS 203/204 PQC</span>
-            <span class="std-pill" aria-hidden="true">CycloneDX 1.6 CBOM</span>
-            <span class="std-pill" aria-hidden="true">MITRE ATT&amp;CK v16</span>
+            <span class="std-pill" aria-hidden="true">NIST FIPS 203/204/205 PQC</span>
+            <span class="std-pill" aria-hidden="true">CycloneDX 1.7 CBOM</span>
+            <span class="std-pill" aria-hidden="true">MITRE ATT&amp;CK v20</span>
             <span class="std-pill" aria-hidden="true">NIST CSF 2.0</span>
             <span class="std-pill" aria-hidden="true">NIST AI RMF</span>
             <span class="std-pill" aria-hidden="true">ISO/IEC 27001:2022</span>
@@ -770,14 +770,16 @@
       <div class="container">
         <div class="sec-head reveal">
           <span class="sec-kicker">Interactive Lab v2.1 · Zero Upload</span>
-          <h2>Post-Quantum (PQC), MCP 2026, CycloneDX 1.6 CBOM &amp; SRI/JWT Lab</h2>
-          <p>Comment-stripping &amp; negation-aware NIST FIPS 203/204 checks, JSON-aware MCP 2026-07-28 audits, schema-valid CycloneDX 1.6 CBOM generation, and offline WebCrypto SRI SHA-384 / JWT safety inspection — 100% inside your browser.</p>
+          <h2>PQC (FIPS 203/204/205), MCP 2026, CycloneDX 1.7 CBOM, SRI/JWT, EPSS/KEV &amp; Sigma v2 Lab</h2>
+          <p>Comment-stripping &amp; negation-aware NIST FIPS 203/204 checks, JSON-aware MCP 2026-07-28 audits, schema-valid CycloneDX 1.7 CBOM generation, and offline WebCrypto SRI SHA-384 / JWT safety inspection — 100% inside your browser.</p>
         </div>
         <div class="tabs" role="tablist" aria-label="Readiness lab tools">
-          <button type="button" id="tab-lab-pqc" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-lab-pqc" tabindex="0" data-labtab="pqc">PQC Readiness (ML-KEM)</button>
+          <button type="button" id="tab-lab-pqc" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-lab-pqc" tabindex="0" data-labtab="pqc">PQC Readiness (ML-KEM/SLH-DSA)</button>
           <button type="button" id="tab-lab-mcp" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-lab-mcp" tabindex="-1" data-labtab="mcp">MCP 2026-07-28 Audit</button>
-          <button type="button" id="tab-lab-cbom" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-lab-cbom" tabindex="-1" data-labtab="cbom">CycloneDX 1.6 CBOM</button>
+          <button type="button" id="tab-lab-cbom" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-lab-cbom" tabindex="-1" data-labtab="cbom">CycloneDX 1.7 CBOM</button>
           <button type="button" id="tab-lab-sri" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-lab-sri" tabindex="-1" data-labtab="sri">SRI SHA-384 &amp; JWT Inspector</button>
+          <button type="button" id="tab-lab-epss" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-lab-epss" tabindex="-1" data-labtab="epss">EPSS / KEV &amp; EU CRA</button>
+          <button type="button" id="tab-lab-vex" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-lab-vex" tabindex="-1" data-labtab="vex">OpenVEX / Sigma v2</button>
         </div>
 
         <div class="form-card lab-pane reveal" id="panel-lab-pqc" role="tabpanel" aria-labelledby="tab-lab-pqc" tabindex="0">
@@ -809,16 +811,16 @@
 
         <div class="form-card lab-pane" id="panel-lab-cbom" role="tabpanel" aria-labelledby="tab-lab-cbom" tabindex="0" hidden>
           <div class="field">
-            <label for="labCbomInput">Comma- or newline-separated cryptographic algorithms for CycloneDX 1.6 CBOM:</label>
+            <label for="labCbomInput">Comma- or newline-separated cryptographic algorithms for CycloneDX 1.7 CBOM:</label>
             <textarea id="labCbomInput" rows="4" spellcheck="false" placeholder="X25519MLKEM768, ML-DSA-65, AES-256-GCM, AES-256-CBC, SHA-384, RSA-2048"></textarea>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button type="button" class="btn btn-primary btn-sm" id="btnRunCbom">Generate CycloneDX 1.6 CBOM →</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnRunCbom">Generate CycloneDX 1.7 CBOM →</button>
             <button type="button" class="btn btn-sm" id="btnSampleCbom">Load Sample</button>
             <button type="button" class="btn btn-emerald btn-sm" id="btnDownloadCbom" style="display:none">Download cbom.json</button>
           </div>
           <div class="lab-warn" id="labCbomNotice" role="alert" hidden></div>
-          <pre class="brief-box lab-out" id="labCbomOutput" aria-live="polite">Enter algorithms and generate a schema-valid CycloneDX 1.6 CBOM with exact NIST quantum security levels.</pre>
+          <pre class="brief-box lab-out" id="labCbomOutput" aria-live="polite">Enter algorithms and generate a schema-valid CycloneDX 1.7 CBOM with exact NIST quantum security levels.</pre>
         </div>
 
         <div class="lab-pane" id="panel-lab-sri" role="tabpanel" aria-labelledby="tab-lab-sri" tabindex="0" hidden>

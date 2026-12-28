@@ -2174,9 +2174,9 @@ server_tokens off;`;
         ? `Generated all ${allAlgs.length} components (no 30-item truncation applied).`
         : "";
     const obj = {
-      $schema: "http://cyclonedx.org/schema/bom-1.6.schema.json",
+      $schema: "http://cyclonedx.org/schema/bom-1.7.schema.json",
       bomFormat: "CycloneDX",
-      specVersion: "1.6",
+      specVersion: "1.7",
       serialNumber: `urn:uuid:${makeUuidV4()}`,
       version: 1,
       metadata: {
@@ -2244,6 +2244,8 @@ server_tokens off;`;
   const labCbomNotice = $("#labCbomNotice");
   const btnDlCbom = $("#btnDownloadCbom");
   let lastCbom = "";
+  let lastDownloadName = "swastik-equator-cbom.json";
+  let lastDownloadMime = "application/json";
   $("#btnSampleCbom")?.addEventListener("click", () => { if (labCbomInput) labCbomInput.value = CBOM_SAMPLE; });
   $("#btnRunCbom")?.addEventListener("click", () => {
     const { obj, warning } = buildCbom(labCbomInput?.value || "");
@@ -2263,7 +2265,7 @@ server_tokens off;`;
     if (btnDlCbom) btnDlCbom.style.display = "inline-flex";
   });
   btnDlCbom?.addEventListener("click", () => {
-    if (lastCbom) downloadFile("swastik-equator-cbom.json", lastCbom, "application/json");
+    if (lastCbom) downloadFile(lastDownloadName, lastCbom, lastDownloadMime);
   });
 
   /* Offline WebCrypto SRI SHA-384 Generator */
