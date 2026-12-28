@@ -1,0 +1,30 @@
+{
+  "name": "Swastik Equator — Global Ethical Hacking & AI Defense",
+  "short_name": "Swastik Equator",
+  "description": "Global enterprise cybersecurity, ethical hacking, OWASP Agentic AI audits, PQC/MCP/CBOM Readiness Lab, and offline client-side security diagnostics.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#030712",
+  "theme_color": "#071120",
+  "icons": [
+    {
+      "src": "./favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
