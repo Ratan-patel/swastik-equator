@@ -25,6 +25,77 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function copyWithFeedback(btn, text, idleLabel, okLabel = "Copied ✓") {
+    const show = (label, state) => {
+      if (!btn) return;
+      if (btn._copyTimer) clearTimeout(btn._copyTimer);
+      btn.textContent = label;
+      if (state) btn.dataset.copyState = state;
+      else delete btn.dataset.copyState;
+      btn._copyTimer = setTimeout(() => {
+        btn.textContent = idleLabel;
+        delete btn.dataset.copyState;
+        btn._copyTimer = null;
+      }, state === "err" ? 2600 : 1800);
+    };
+    const clip = navigator.clipboard;
+    if (!clip || typeof clip.writeText !== "function") {
+      show("Copy unavailable — select text", "err");
+      return Promise.resolve(false);
+    }
+    return clip.writeText(text).then(
+      () => { show(okLabel, "ok"); return true; },
+      () => { show("Copy failed — select manually", "err"); return false; }
+    );
+  }
+
+  /* Reusable WAI-ARIA tablist controller (Arrow/Home/End + roving tabindex + aria-selected/controls) */
+  function initTablist(tablistEl, onSelect) {
+    if (!tablistEl) return;
+    const tabs = $$('[role="tab"]', tablistEl);
+    if (!tabs.length) return;
+
+    function activate(tab, moveFocus = false) {
+      const targetPanelId = tab.getAttribute("aria-controls");
+      const distinctPanels = new Set(tabs.map((t) => t.getAttribute("aria-controls")).filter(Boolean)).size > 1;
+      tabs.forEach((t) => {
+        const selected = t === tab;
+        t.classList.toggle("active", selected);
+        t.setAttribute("aria-selected", selected ? "true" : "false");
+        t.setAttribute("tabindex", selected ? "0" : "-1");
+        if (distinctPanels) {
+          const pid = t.getAttribute("aria-controls");
+          const panel = pid ? document.getElementById(pid) : null;
+          if (panel) {
+            panel.hidden = !selected;
+            panel.classList.toggle("active", selected);
+          }
+        }
+      });
+      if (!distinctPanels && targetPanelId) {
+        const shared = document.getElementById(targetPanelId);
+        if (shared && tab.id) shared.setAttribute("aria-labelledby", tab.id);
+      }
+      if (moveFocus) tab.focus();
+      onSelect(tab);
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener("click", () => activate(tab, false));
+      tab.addEventListener("keydown", (e) => {
+        let nextIdx = -1;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") nextIdx = (idx + 1) % tabs.length;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") nextIdx = (idx - 1 + tabs.length) % tabs.length;
+        else if (e.key === "Home") nextIdx = 0;
+        else if (e.key === "End") nextIdx = tabs.length - 1;
+        if (nextIdx >= 0) {
+          e.preventDefault();
+          activate(tabs[nextIdx], true);
+        }
+      });
+    });
+  }
+
   /* -------- Announcement Bar Dismiss -------- */
   const promoBar = $("#promoBar");
   $("#promoClose")?.addEventListener("click", () => {
@@ -33,6 +104,7 @@
 
   /* -------- Theme Toggle -------- */
   const THEME_KEY = "swastik_equator_theme";
+  let redrawEquatorCanvas = null;
   try {
     const savedTheme = localStorage.getItem(THEME_KEY);
     if (savedTheme === "light" || savedTheme === "dark") {
@@ -41,7 +113,7 @@
   } catch (_) { /* ignore storage restrictions */ }
 
   const themeBtn = $("#themeToggle");
-  const SUN_SVG = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+  const SUN_SVG = '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l1.41 1.41M19.07 4.93l1.41 1.41"/>';
   const MOON_SVG = '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
 
   function syncThemeIcon() {
@@ -59,6 +131,7 @@
     document.documentElement.setAttribute("data-theme", next);
     try { localStorage.setItem(THEME_KEY, next); } catch (_) { /* ignore */ }
     syncThemeIcon();
+    if (typeof redrawEquatorCanvas === "function") redrawEquatorCanvas();
   });
 
   /* -------- Mobile Menu -------- */
@@ -120,7 +193,11 @@
   const canvas = $("#equatorCanvas");
   if (canvas) {
     const ctx = canvas.getContext("2d");
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+    let reduced = motionQuery.matches;
+    let isPageVisible = !document.hidden;
+    let isInView = true;
+    let rafId = null;
     let angle = 0;
     let pulsePhase = 0;
     let width = 0;
@@ -134,9 +211,8 @@
       canvas.width = Math.floor(width * dpr);
       canvas.height = Math.floor(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      drawFrame();
     }
-    resize();
-    window.addEventListener("resize", resize);
 
     const nodes = [
       { lat: 0.02, lon: 0.0, label: "EQUATOR · CORE", color: "#10b981" },
@@ -158,7 +234,7 @@
       return { x: cx + x * r, y: cy - y * r, z };
     }
 
-    function draw() {
+    function drawFrame() {
       const isLight = document.documentElement.getAttribute("data-theme") === "light";
       ctx.clearRect(0, 0, width, height);
       const cx = width / 2;
@@ -267,14 +343,56 @@
         ctx.fillText(p.label, p.x + 8, p.y + 3);
         ctx.globalAlpha = 1;
       });
+    }
 
-      if (!reduced) {
-        angle += 0.0036;
-        pulsePhase = (pulsePhase + 0.007) % 1;
-        requestAnimationFrame(draw);
+    function stepFrame() {
+      rafId = null;
+      if (reduced || !isPageVisible || !isInView) return;
+      angle += 0.0036;
+      pulsePhase = (pulsePhase + 0.007) % 1;
+      drawFrame();
+      rafId = requestAnimationFrame(stepFrame);
+    }
+
+    function syncLoop() {
+      if (!reduced && isPageVisible && isInView) {
+        if (rafId === null) rafId = requestAnimationFrame(stepFrame);
+      } else if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
       }
     }
-    draw();
+
+    redrawEquatorCanvas = drawFrame;
+    resize();
+    window.addEventListener("resize", resize);
+    document.addEventListener("visibilitychange", () => {
+      isPageVisible = !document.hidden;
+      syncLoop();
+    });
+    if (typeof motionQuery.addEventListener === "function") {
+      motionQuery.addEventListener("change", (ev) => {
+        reduced = Boolean(ev.matches);
+        drawFrame();
+        syncLoop();
+      });
+    }
+    if (typeof IntersectionObserver === "function") {
+      const canvasIo = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((en) => {
+            if (en.target === canvas) {
+              isInView = Boolean(en.isIntersecting);
+              syncLoop();
+            }
+          });
+        },
+        { threshold: 0.02 }
+      );
+      canvasIo.observe(canvas);
+    }
+    drawFrame();
+    syncLoop();
   }
 
   /* -------- Live Evidence Terminal Tabs -------- */
@@ -320,31 +438,78 @@ status        : SIGNED_ROE_VERIFIED`
     termOut.textContent = TERM_SNIPPETS[key] || TERM_SNIPPETS.sarif;
   }
   renderTerm("sarif");
-  $$("[data-term]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      $$("[data-term]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderTerm(btn.dataset.term);
-    });
-  });
+  initTablist($(".term-tabs"), (tab) => renderTerm(tab.dataset.term));
 
-  /* -------- Shared Modal System -------- */
+  /* -------- Shared Modal System (Focus Trap + Scroll Lock + Focus Restore) -------- */
   const modal = $("#serviceModal");
   const modalBody = $("#modalBody");
+  let lastModalTrigger = null;
+
+  function getFocusableInModal() {
+    if (!modal) return [];
+    return $$('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])', modal)
+      .filter((el) => !el.hidden && el.getAttribute("aria-hidden") !== "true");
+  }
+
   function openModalHtml(html) {
     if (!modal || !modalBody) return;
+    if (!modal.classList.contains("open")) {
+      lastModalTrigger = document.activeElement;
+    }
     modalBody.innerHTML = html;
     modal.classList.add("open");
-    $("#closeModalBtn")?.addEventListener("click", closeModal);
+    modal.setAttribute("aria-hidden", "false");
+    document.documentElement.classList.add("modal-open");
+    document.body.classList.add("modal-open");
+    const closeBtn = $("#closeModalBtn");
+    closeBtn?.addEventListener("click", closeModal);
+    const focusables = getFocusableInModal();
+    if (closeBtn && typeof closeBtn.focus === "function") closeBtn.focus();
+    else if (focusables[0] && typeof focusables[0].focus === "function") focusables[0].focus();
   }
+
   function closeModal() {
-    modal?.classList.remove("open");
+    if (!modal || !modal.classList.contains("open")) return;
+    modal.classList.remove("open");
+    modal.setAttribute("aria-hidden", "true");
+    document.documentElement.classList.remove("modal-open");
+    document.body.classList.remove("modal-open");
+    if (lastModalTrigger && typeof lastModalTrigger.focus === "function") {
+      lastModalTrigger.focus();
+    }
+    lastModalTrigger = null;
   }
+
   modal?.addEventListener("click", (e) => {
     if (e.target === modal) closeModal();
   });
+
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") closeModal();
+    if (!modal || !modal.classList.contains("open")) return;
+    if (e.key === "Escape") {
+      e.preventDefault();
+      closeModal();
+      return;
+    }
+    if (e.key === "Tab") {
+      const focusables = getFocusableInModal();
+      if (!focusables.length) {
+        e.preventDefault();
+        return;
+      }
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+      const active = document.activeElement;
+      if (e.shiftKey) {
+        if (active === first || !modal.contains(active)) {
+          e.preventDefault();
+          last.focus();
+        }
+      } else if (active === last || !modal.contains(active)) {
+        e.preventDefault();
+        first.focus();
+      }
+    }
   });
 
   /* -------- Services Modal -------- */
@@ -353,7 +518,7 @@ status        : SIGNED_ROE_VERIFIED`
       title: "Managed Detection & Response (SOC / MDR)",
       subtitle: "Continuous telemetry engineering, detection-as-code & threat hunting",
       timeline: "Onboarding: 2–4 Weeks · Ongoing Retainer",
-      frameworks: "NIST CSF 2.0 · MITRE ATT&CK v20 · Sigma v2 · CERT-In 2022 · EU CRA Art. 14",
+      frameworks: "NIST CSF 2.0 · MITRE ATT&CK v16 · Sigma · CERT-In 2022",
       deliverables: [
         "SIEM/log-pipeline architecture review and high-signal alert noise reduction",
         "MITRE ATT&CK-mapped Sigma detection rules tailored to cloud & identity logs",
@@ -365,7 +530,7 @@ status        : SIGNED_ROE_VERIFIED`
       title: "Offensive Security, VAPT & Red Teaming",
       subtitle: "Manual-first penetration testing across web, API, mobile, network & cloud",
       timeline: "Typical Sprint: 1–3 Weeks + Retest",
-      frameworks: "OWASP Top 10:2025 · ASVS 5.0 · API Top 10 · WSTG v4.2 · CVSS v4.0 + EPSS v4",
+      frameworks: "OWASP Top 10:2025 · API Top 10 · WSTG v4.2 · PTES · CVSS v4.0",
       deliverables: [
         "Business-logic, OAuth2/JWT, SSRF, injection & privilege-escalation testing",
         "Reproducible PoC evidence, CVSS v4.0 scoring & SARIF 2.1.0 CI/CD exports",
@@ -389,7 +554,7 @@ status        : SIGNED_ROE_VERIFIED`
       title: "Cloud, DevSecOps & Zero-Trust Architecture",
       subtitle: "Securing AWS, Azure, GCP, Kubernetes, Terraform & CI/CD supply chains",
       timeline: "Typical Engagement: 2–4 Weeks",
-      frameworks: "CIS Benchmarks · SLSA v1.2 · CycloneDX 1.7 · OpenVEX · NIST SP 800-207",
+      frameworks: "CIS Benchmarks · SLSA · NIST SP 800-207 (Zero Trust)",
       deliverables: [
         "IAM least-privilege review, cross-account trust & workload identity audit",
         "Kubernetes RBAC, network-policy, container image & SBOM supply-chain checks",
@@ -671,13 +836,7 @@ spec:
     `;
   }
   renderIndustry("bfsi");
-  $$("[data-ind]").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      $$("[data-ind]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      renderIndustry(btn.dataset.ind);
-    })
-  );
+  initTablist($("#industries .tabs"), (tab) => renderIndustry(tab.dataset.ind));
 
   /* -------- Engagement Methodology Stepper -------- */
   const STEPS = [
@@ -703,22 +862,18 @@ spec:
   renderStep(0);
   $$("[data-step]").forEach((btn) =>
     btn.addEventListener("click", () => {
-      $$("[data-step]").forEach((b) => b.classList.remove("active"));
+      $$("[data-step]").forEach((b) => {
+        b.classList.remove("active");
+        b.setAttribute("aria-pressed", "false");
+      });
       btn.classList.add("active");
+      btn.setAttribute("aria-pressed", "true");
       renderStep(Number(btn.dataset.step));
     })
   );
 
   /* -------- Interactive Security Tools Tabs -------- */
-  $$("[data-tool]").forEach((btn) =>
-    btn.addEventListener("click", () => {
-      $$("[data-tool]").forEach((b) => b.classList.remove("active"));
-      btn.classList.add("active");
-      const target = btn.dataset.tool;
-      $("#panePosture")?.classList.toggle("active", target === "posture");
-      $("#paneHeaders")?.classList.toggle("active", target === "headers");
-    })
-  );
+  initTablist($("#tools .tool-tabs"), () => { /* panels toggled by initTablist */ });
 
   /* -------- Tool 1: NIST CSF 2.0 Security Posture Self-Assessment -------- */
   const DOMAINS = [
@@ -734,6 +889,15 @@ spec:
   const state = Object.fromEntries(DOMAINS.map((d) => [d.id, 1]));
   const domainsEl = $("#assessDomains");
 
+  function syncDomainPills(domId) {
+    if (!domainsEl) return;
+    $$(`[data-dom="${domId}"]`, domainsEl).forEach((pill) => {
+      const selected = Number(pill.dataset.val) === state[domId];
+      pill.classList.toggle("sel", selected);
+      pill.setAttribute("aria-pressed", selected ? "true" : "false");
+    });
+  }
+
   function renderDomains() {
     if (!domainsEl) return;
     domainsEl.innerHTML = DOMAINS.map((d) => `
@@ -744,15 +908,19 @@ spec:
         </div>
         <div class="score-pills" role="group" aria-label="${escapeHtml(d.name)}">
           ${[[0, "Ad-hoc"], [1, "Partial"], [2, "Defined"], [3, "Optimized"]]
-            .map(([val, lbl]) => `<button type="button" class="score-pill ${state[d.id] === val ? "sel" : ""}" data-dom="${d.id}" data-val="${val}">${lbl}</button>`)
+            .map(([val, lbl]) => {
+              const selected = state[d.id] === val;
+              return `<button type="button" class="score-pill ${selected ? "sel" : ""}" aria-pressed="${selected ? "true" : "false"}" data-dom="${d.id}" data-val="${val}">${lbl}</button>`;
+            })
             .join("")}
         </div>
       </div>
     `).join("");
     $$("[data-dom]", domainsEl).forEach((b) =>
       b.addEventListener("click", () => {
-        state[b.dataset.dom] = Number(b.dataset.val);
-        renderDomains();
+        const domId = b.dataset.dom;
+        state[domId] = Number(b.dataset.val);
+        syncDomainPills(domId);
         updateScore();
       })
     );
@@ -835,7 +1003,7 @@ spec:
   const HEADER_PRESETS = {
     hardened: `HTTP/2 200
 Strict-Transport-Security: max-age=63072000; includeSubDomains; preload
-Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'
+Content-Security-Policy: default-src 'self'; script-src 'self'; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; upgrade-insecure-requests
 X-Content-Type-Options: nosniff
 X-Frame-Options: DENY
 Referrer-Policy: strict-origin-when-cross-origin
@@ -849,22 +1017,182 @@ X-Content-Type-Options: nosniff`,
     weak: `HTTP/1.1 200 OK
 Server: Apache/2.4.49 (Ubuntu)
 X-Powered-By: PHP/7.4.3
-Content-Security-Policy: default-src * 'unsafe-inline' 'unsafe-eval'`
+Content-Security-Policy: default-src * 'unsafe-inline' 'unsafe-eval'; frame-ancestors *`
   };
 
   const HARDENED_NGINX = `add_header Strict-Transport-Security "max-age=63072000; includeSubDomains; preload" always;
-add_header Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none';" always;
+add_header Content-Security-Policy "default-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests;" always;
 add_header X-Content-Type-Options "nosniff" always;
 add_header X-Frame-Options "DENY" always;
 add_header Referrer-Policy "strict-origin-when-cross-origin" always;
 add_header Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=()" always;
 add_header Cross-Origin-Opener-Policy "same-origin" always;
+add_header Cross-Origin-Resource-Policy "same-origin" always;
 server_tokens off;`;
+
+  /* Parse a single CSP header into directive -> tokens[] (first occurrence wins per CSP spec) */
+  function parseCspPolicy(str) {
+    const directives = Object.create(null);
+    String(str || "").split(";").forEach((part) => {
+      const trimmed = part.trim();
+      if (!trimmed) return;
+      const tokens = trimmed.split(/\s+/);
+      const name = tokens.shift().toLowerCase();
+      if (!directives[name]) directives[name] = tokens;
+    });
+    return directives;
+  }
+
+  function effectiveCspTokens(policy, name) {
+    if (name === "script-src-elem") return policy["script-src-elem"] || policy["script-src"] || policy["default-src"] || null;
+    if (name === "script-src") return policy["script-src"] || policy["default-src"] || null;
+    return policy[name] || null;
+  }
+
+  function cspTokensAllowUnsafeInline(tokens) {
+    if (!tokens) return true;
+    const lower = tokens.map((t) => t.toLowerCase());
+    if (lower.some((t) => /^'(?:nonce-|sha(?:256|384|512)-)/.test(t) || t === "'strict-dynamic'")) return false;
+    return lower.includes("'unsafe-inline'");
+  }
+
+  function cspTokensAllowUnsafeEval(tokens) {
+    if (!tokens) return true;
+    return tokens.some((t) => t.toLowerCase() === "'unsafe-eval'");
+  }
+
+  function cspTokensHaveWildcard(tokens) {
+    if (!tokens) return false;
+    return tokens.some((t) => {
+      const l = t.toLowerCase();
+      return l === "*" || l === "http:" || l === "https:" || l === "data:";
+    });
+  }
+
+  function evaluateCspPolicies(cspValues) {
+    if (!cspValues.length) {
+      return {
+        st: "fail", pts: 0, msg: "Missing CSP. High XSS and injection exposure.",
+        blocksFraming: false, wildcardFrameAncestors: false
+      };
+    }
+    const policies = cspValues.map(parseCspPolicy).filter((p) => Object.keys(p).length > 0);
+    if (!policies.length) {
+      return {
+        st: "fail", pts: 0, msg: "Empty Content-Security-Policy header.",
+        blocksFraming: false, wildcardFrameAncestors: false
+      };
+    }
+
+    // CSP Level 3: multiple headers intersect — a source/keyword is allowed ONLY if EVERY header permits it
+    const governsScripts = policies.some((p) => effectiveCspTokens(p, "script-src") !== null || effectiveCspTokens(p, "script-src-elem") !== null);
+    const evalAllowed = governsScripts && policies.every((p) => {
+      const s = effectiveCspTokens(p, "script-src");
+      const se = effectiveCspTokens(p, "script-src-elem");
+      return cspTokensAllowUnsafeEval(s) || (se !== null && cspTokensAllowUnsafeEval(se));
+    });
+    const inlineAllowed = governsScripts && policies.every((p) => {
+      const s = effectiveCspTokens(p, "script-src");
+      const se = effectiveCspTokens(p, "script-src-elem");
+      return cspTokensAllowUnsafeInline(s) || (se !== null && cspTokensAllowUnsafeInline(se));
+    });
+    const scriptWildcard = governsScripts && policies.every((p) => {
+      const s = effectiveCspTokens(p, "script-src");
+      return s === null || cspTokensHaveWildcard(s);
+    });
+    const fallbackUsedUnsafe = policies.some((p) => !p["script-src"] && p["default-src"] && cspTokensAllowUnsafeInline(p["default-src"]));
+
+    // frame-ancestors intersection: blocked if at least one policy specifies non-wildcard frame-ancestors
+    let blocksFraming = false;
+    let sawFrameAncestors = false;
+    let sawWildcardFa = false;
+    for (const p of policies) {
+      const fa = effectiveCspTokens(p, "frame-ancestors");
+      if (fa) {
+        sawFrameAncestors = true;
+        if (fa.some((t) => t === "*" || t.toLowerCase() === "http:" || t.toLowerCase() === "https:")) {
+          sawWildcardFa = true;
+        } else {
+          blocksFraming = true;
+        }
+      }
+    }
+    const wildcardFrameAncestors = sawFrameAncestors && sawWildcardFa && !blocksFraming;
+
+    const multiNote = policies.length > 1 ? ` (CSP L3 intersection across ${policies.length} headers)` : "";
+    if (!governsScripts) {
+      return {
+        st: "warn", pts: 8, msg: `CSP lacks script-src/default-src directive${multiNote}.`,
+        blocksFraming, wildcardFrameAncestors
+      };
+    }
+    if (evalAllowed || scriptWildcard) {
+      return {
+        st: "warn", pts: 8,
+        msg: `Permissive effective CSP ('unsafe-eval' or wildcard script/default-src)${multiNote}.`,
+        blocksFraming, wildcardFrameAncestors
+      };
+    }
+    if (inlineAllowed) {
+      const fb = fallbackUsedUnsafe ? " via default-src fallback" : "";
+      return {
+        st: "warn", pts: 14,
+        msg: `Effective CSP permits 'unsafe-inline'${fb}; prefer nonces, hashes, or 'self'${multiNote}.`,
+        blocksFraming, wildcardFrameAncestors
+      };
+    }
+    if (wildcardFrameAncestors) {
+      return {
+        st: "warn", pts: 18,
+        msg: `Script CSP is strict, but frame-ancestors * allows framing by any origin${multiNote}.`,
+        blocksFraming: false, wildcardFrameAncestors: true
+      };
+    }
+    return {
+      st: "pass", pts: 25,
+      msg: `Strict CSP restricting script execution${multiNote}.`,
+      blocksFraming, wildcardFrameAncestors: false
+    };
+  }
+
+  function validatePermissionsPolicy(rawVal) {
+    const val = String(rawVal || "").trim();
+    if (!val) return { st: "fail", pts: 0, msg: "Restrict camera, microphone, geolocation & payment APIs." };
+    // Split directives on commas outside quotes
+    const parts = [];
+    let cur = "";
+    let inQuotes = false;
+    for (let i = 0; i < val.length; i += 1) {
+      const ch = val[i];
+      if (ch === '"' && val[i - 1] !== "\\") inQuotes = !inQuotes;
+      if (ch === "," && !inQuotes) {
+        parts.push(cur.trim());
+        cur = "";
+      } else {
+        cur += ch;
+      }
+    }
+    parts.push(cur.trim());
+    if (parts.some((p) => !p)) {
+      return { st: "warn", pts: 3, msg: "Malformed Permissions-Policy syntax (empty directive entry)." };
+    }
+    const dirRx = /^[a-z][a-z0-9-]*\s*=\s*\((?:\s*(?:self|\*|"[a-zA-Z0-9.:/*_-]+")(?:\s+(?:self|\*|"[a-zA-Z0-9.:/*_-]+"))*\s*)?\)$/i;
+    const bad = parts.filter((p) => !dirRx.test(p));
+    if (bad.length) {
+      return { st: "warn", pts: 3, msg: `Invalid Permissions-Policy directive syntax: ${bad[0].slice(0, 48)}.` };
+    }
+    const wildcarded = parts.filter((p) => /\(\s*\*\s*\)/.test(p));
+    if (wildcarded.length) {
+      return { st: "warn", pts: 6, msg: `Permissions-Policy uses wildcard (*) for ${wildcarded[0].split("=")[0].trim()}.` };
+    }
+    return { st: "pass", pts: 10, msg: `Valid Permissions-Policy syntax (${parts.length} directive(s) bounded).` };
+  }
 
   const HEADER_CHECKS = [
     {
       name: "Strict-Transport-Security",
-      fn: (v) => {
+      fn: (vals) => {
+        const v = vals[vals.length - 1] || "";
         if (!v) return { st: "fail", pts: 0, msg: "Missing HSTS. Vulnerable to SSL stripping / downgrade." };
         const m = v.match(/max-age=(\d+)/i);
         const age = m ? Number(m[1]) : 0;
@@ -874,44 +1202,58 @@ server_tokens off;`;
     },
     {
       name: "Content-Security-Policy",
-      fn: (v) => {
-        if (!v) return { st: "fail", pts: 0, msg: "Missing CSP. High XSS and injection exposure." };
-        if (/unsafe-eval/i.test(v) || /default-src\s+\*/i.test(v)) return { st: "warn", pts: 8, msg: "Permissive CSP ('unsafe-eval' or wildcard default-src)." };
-        if (/script-src\s+[^;]*unsafe-inline/i.test(v)) return { st: "warn", pts: 14, msg: "Contains 'unsafe-inline' in script-src; prefer nonces or 'self'." };
-        return { st: "pass", pts: 25, msg: "Strict CSP policy restricting script execution." };
-      }
+      fn: (vals) => evaluateCspPolicies(vals)
     },
     {
       name: "X-Content-Type-Options",
-      fn: (v) => /nosniff/i.test(v || "")
+      fn: (vals) => vals.some((v) => /^nosniff$/i.test(v.trim()))
         ? { st: "pass", pts: 12, msg: "MIME-sniffing protection enabled (nosniff)." }
         : { st: "fail", pts: 0, msg: "Set X-Content-Type-Options: nosniff." }
     },
     {
       name: "X-Frame-Options",
-      fn: (v, all) => {
-        if (/deny|sameorigin/i.test(v || "") || /frame-ancestors/i.test(all["content-security-policy"] || ""))
-          return { st: "pass", pts: 13, msg: "Clickjacking protection verified." };
-        return { st: "fail", pts: 0, msg: "Missing clickjacking defense (DENY or frame-ancestors)." };
+      fn: (vals, allLists) => {
+        const cspEval = evaluateCspPolicies(allLists["content-security-policy"] || []);
+        const validXfo = vals.length > 0 && vals.every((v) => /^(deny|sameorigin)$/i.test(v.trim()));
+        if (validXfo || cspEval.blocksFraming) {
+          return { st: "pass", pts: 13, msg: "Clickjacking protection verified (anchored XFO or safe frame-ancestors)." };
+        }
+        if (cspEval.wildcardFrameAncestors) {
+          return { st: "fail", pts: 0, msg: "Insecure frame-ancestors * allows clickjacking; set 'none' or 'self'." };
+        }
+        if (vals.length > 0) {
+          return { st: "fail", pts: 0, msg: `Invalid X-Frame-Options value (${vals.join(", ").slice(0, 48)}); use DENY or SAMEORIGIN.` };
+        }
+        return { st: "fail", pts: 0, msg: "Missing clickjacking defense (DENY, SAMEORIGIN, or safe frame-ancestors)." };
       }
     },
     {
       name: "Referrer-Policy",
-      fn: (v) => /strict-origin|no-referrer|same-origin/i.test(v || "")
-        ? { st: "pass", pts: 10, msg: "Referrer leakage properly restricted." }
-        : { st: "fail", pts: 0, msg: "Recommended: strict-origin-when-cross-origin." }
+      fn: (vals) => {
+        const safeSet = new Set(["no-referrer", "same-origin", "strict-origin", "strict-origin-when-cross-origin"]);
+        const raw = vals[vals.length - 1] || "";
+        const tokens = raw.split(",").map((t) => t.trim().toLowerCase()).filter(Boolean);
+        const recognized = tokens.filter((t) =>
+          safeSet.has(t) || ["no-referrer-when-downgrade", "origin", "origin-when-cross-origin", "unsafe-url"].includes(t)
+        );
+        const effective = recognized[recognized.length - 1] || "";
+        if (safeSet.has(effective)) return { st: "pass", pts: 10, msg: `Referrer leakage restricted (${effective}).` };
+        if (effective) return { st: "warn", pts: 4, msg: `Permissive Referrer-Policy (${effective}); prefer strict-origin-when-cross-origin.` };
+        return { st: "fail", pts: 0, msg: "Recommended: strict-origin-when-cross-origin." };
+      }
     },
     {
       name: "Permissions-Policy",
-      fn: (v) => v
-        ? { st: "pass", pts: 10, msg: "Browser feature permissions explicitly bounded." }
-        : { st: "fail", pts: 0, msg: "Restrict camera, microphone, geolocation & payment APIs." }
+      fn: (vals) => validatePermissionsPolicy(vals.join(", "))
     },
     {
       name: "Cross-Origin-Opener-Policy",
-      fn: (v) => /same-origin/i.test(v || "")
-        ? { st: "pass", pts: 10, msg: "Cross-origin window isolation active." }
-        : { st: "warn", pts: 4, msg: "Add COOP: same-origin to harden against XS-Leaks." }
+      fn: (vals) => {
+        const v = (vals[vals.length - 1] || "").trim().toLowerCase();
+        if (v === "same-origin") return { st: "pass", pts: 10, msg: "Cross-origin window isolation active (same-origin)." };
+        if (v === "same-origin-allow-popups") return { st: "warn", pts: 6, msg: "Partial COOP (same-origin-allow-popups); prefer same-origin where feasible." };
+        return { st: "warn", pts: 0, msg: "Add Cross-Origin-Opener-Policy: same-origin to harden against XS-Leaks." };
+      }
     }
   ];
 
@@ -919,32 +1261,34 @@ server_tokens off;`;
   function runHeaderAudit() {
     if (!headersInput) return;
     const raw = headersInput.value || "";
-    const map = {};
+    const map = Object.create(null);
     raw.split(/\r?\n/).forEach((line) => {
       const idx = line.indexOf(":");
       if (idx > 0 && !line.trim().startsWith("HTTP/")) {
         const key = line.slice(0, idx).trim().toLowerCase();
         const val = line.slice(idx + 1).trim();
-        map[key] = map[key] ? `${map[key]}; ${val}` : val;
+        if (!map[key]) map[key] = [];
+        map[key].push(val);
       }
     });
 
     let score = 0;
     let passed = 0;
     const rows = HEADER_CHECKS.map((chk) => {
-      const res = chk.fn(map[chk.name.toLowerCase()], map);
+      const res = chk.fn(map[chk.name.toLowerCase()] || [], map);
       score += res.pts;
       if (res.st === "pass") passed += 1;
       return { name: chk.name, ...res };
     });
 
-    if (map["x-powered-by"]) {
+    if (map["x-powered-by"]?.length) {
       score = Math.max(0, score - 5);
-      rows.push({ name: "X-Powered-By (Leak)", st: "warn", msg: `Discloses backend stack (${map["x-powered-by"]}). Remove header.` });
+      rows.push({ name: "X-Powered-By (Leak)", st: "warn", msg: `Discloses backend stack (${map["x-powered-by"].join(", ")}). Remove header.` });
     }
-    if (map["server"] && /\d+\.\d+/.test(map["server"])) {
+    const serverVals = map["server"] || [];
+    if (serverVals.some((s) => /\d+\.\d+/.test(s))) {
       score = Math.max(0, score - 5);
-      rows.push({ name: "Server Version Leak", st: "warn", msg: `Version exposed (${map["server"]}). Disable server_tokens.` });
+      rows.push({ name: "Server Version Leak", st: "warn", msg: `Version exposed (${serverVals.join(", ")}). Disable server_tokens.` });
     }
 
     let grade = "F", color = "var(--red)", bg = "var(--red-soft)", verdict = "Critical Header Gaps";
@@ -987,20 +1331,17 @@ server_tokens off;`;
       }
     })
   );
-  $("#btnCopyHardened")?.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(HARDENED_NGINX);
-      const b = $("#btnCopyHardened");
-      if (b) { b.textContent = "Copied Nginx Config ✓"; setTimeout(() => { b.textContent = "Copy Hardened Nginx Snippet"; }, 1800); }
-    } catch (_) { /* ignore */ }
+  $("#btnCopyHardened")?.addEventListener("click", () => {
+    copyWithFeedback($("#btnCopyHardened"), HARDENED_NGINX, "Copy Hardened Nginx Snippet", "Copied Nginx Config ✓");
   });
 
   /* -------- Live Built-In Corporate AI Security Advisor -------- */
   const VERCEL_ENDPOINTS = [
-    "https://ratan-patel.vercel.app/api/chat",
-    "https://free-super-agent-ratan.vercel.app/api/chat"
+    "https://free-super-agent-ratan.vercel.app/api/chat",
+    "https://ratan-patel.vercel.app/api/chat"
   ];
   const POLL_URL = "https://text.pollinations.ai/openai/v1/chat/completions";
+  const AI_TIMEOUT_MS = 12000;
   const SECRET_RULES = [
     ["AWS_KEY", /\bAKIA[0-9A-Z]{16}\b/g],
     ["GH_TOKEN", /\b(?:gh[pousr]_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{22,})\b/g],
@@ -1021,7 +1362,7 @@ server_tokens off;`;
     return { out, count };
   }
 
-  /* Safe DOM markdown-lite renderer (zero innerHTML XSS exposure) */
+  /* Safe DOM markdown renderer with fenced code blocks (zero innerHTML XSS exposure) */
   function appendInlineSafe(parent, text) {
     const parts = String(text).split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
     parts.forEach((part) => {
@@ -1039,11 +1380,48 @@ server_tokens off;`;
     });
   }
 
+  function appendCodeBlockSafe(container, lines, lang) {
+    const pre = document.createElement("pre");
+    const code = document.createElement("code");
+    if (lang && /^[a-z0-9_+-]{1,20}$/i.test(lang)) {
+      code.className = `language-${lang.toLowerCase()}`;
+      code.setAttribute("data-lang", lang.toLowerCase());
+    }
+    code.textContent = lines.join("\n");
+    pre.appendChild(code);
+    container.appendChild(pre);
+  }
+
   function renderSafeMarkdown(container, rawText) {
     const lines = String(rawText || "").split(/\r?\n/);
     let currentList = null;
+    let inFence = false;
+    let fenceLang = "";
+    let fenceLines = [];
+
     lines.forEach((line) => {
       const trimmed = line.trim();
+      if (!inFence) {
+        const openMatch = trimmed.match(/^```([a-z0-9_+-]{0,20})\s*$/i);
+        if (openMatch) {
+          currentList = null;
+          inFence = true;
+          fenceLang = openMatch[1] || "";
+          fenceLines = [];
+          return;
+        }
+      } else {
+        if (/^```\s*$/.test(trimmed)) {
+          appendCodeBlockSafe(container, fenceLines, fenceLang);
+          inFence = false;
+          fenceLang = "";
+          fenceLines = [];
+          return;
+        }
+        fenceLines.push(line);
+        return;
+      }
+
       if (!trimmed) { currentList = null; return; }
       if (/^[-*•]\s+/.test(trimmed) || /^\d+\.\s+/.test(trimmed)) {
         if (!currentList) {
@@ -1060,6 +1438,10 @@ server_tokens off;`;
         container.appendChild(p);
       }
     });
+
+    if (inFence && fenceLines.length) {
+      appendCodeBlockSafe(container, fenceLines, fenceLang);
+    }
   }
 
   const aiMessages = $("#aiMessages");
@@ -1086,13 +1468,7 @@ server_tokens off;`;
         cp.type = "button";
         cp.className = "msg-copy";
         cp.textContent = "Copy";
-        cp.addEventListener("click", async () => {
-          try {
-            await navigator.clipboard.writeText(text);
-            cp.textContent = "Copied ✓";
-            setTimeout(() => { cp.textContent = "Copy"; }, 1400);
-          } catch (_) { /* ignore */ }
-        });
+        cp.addEventListener("click", () => copyWithFeedback(cp, text, "Copy"));
         m.appendChild(cp);
       }
       div.appendChild(m);
@@ -1102,43 +1478,61 @@ server_tokens off;`;
     return div;
   }
 
+  async function fetchWithTimeout(url, options, timeoutMs = AI_TIMEOUT_MS) {
+    const controller = typeof AbortController === "function" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      return await fetch(url, controller ? { ...options, signal: controller.signal } : options);
+    } finally {
+      if (timer !== null) clearTimeout(timer);
+    }
+  }
+
   async function callCorporateAi(hist) {
     const recent = hist.slice(-10);
+    let lastErr = null;
     for (const url of VERCEL_ENDPOINTS) {
       try {
-        const res = await fetch(url, {
+        const res = await fetchWithTimeout(url, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             mode: "security",
             messages: recent.map((m) => ({ role: m.role, parts: [{ type: "text", text: m.content }] }))
           })
-        });
+        }, AI_TIMEOUT_MS);
         const data = await res.json().catch(() => ({}));
         if (res.ok && data && data.text) {
           return { text: String(data.text).trim(), provider: data.provider || "Swastik Auto AI" };
         }
-      } catch (_) { /* failover */ }
+      } catch (err) {
+        lastErr = err?.name === "AbortError" ? new Error("Endpoint timed out after 12s") : err;
+      }
     }
-    const res = await fetch(POLL_URL, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        model: "openai",
-        messages: [
-          {
-            role: "system",
-            content: "You are the Swastik Equator Corporate AI Security Advisor. Provide concise, actionable, authorized defensive cybersecurity guidance aligned with OWASP, NIST CSF 2.0, DPDP Act 2023, and CERT-In 2022. Match user language (English or Hinglish)."
-          },
-          ...recent
-        ],
-        temperature: 0.2
-      })
-    });
-    const data = await res.json().catch(() => ({}));
-    const text = data?.choices?.[0]?.message?.content?.trim();
-    if (!res.ok || !text) throw new Error(data?.error?.message || "All AI endpoints temporarily busy.");
-    return { text, provider: "pollinations-free" };
+    try {
+      const res = await fetchWithTimeout(POLL_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          model: "openai",
+          messages: [
+            {
+              role: "system",
+              content: "You are the Swastik Equator Corporate AI Security Advisor. Provide concise, actionable, authorized defensive cybersecurity guidance aligned with OWASP, NIST CSF 2.0, DPDP Act 2023, and CERT-In 2022. Match user language (English or Hinglish)."
+            },
+            ...recent
+          ],
+          temperature: 0.2
+        })
+      }, AI_TIMEOUT_MS);
+      const data = await res.json().catch(() => ({}));
+      const text = data?.choices?.[0]?.message?.content?.trim();
+      if (!res.ok || !text) throw new Error(data?.error?.message || "All AI endpoints temporarily busy.");
+      return { text, provider: "pollinations-free" };
+    } catch (err) {
+      if (err?.name === "AbortError") throw new Error("All AI endpoints timed out after 12s.");
+      throw lastErr || err;
+    }
   }
 
   async function askAdvisor(promptText) {
@@ -1194,45 +1588,60 @@ server_tokens off;`;
     })
   );
 
-  /* -------- Contact / Assessment Brief Builder -------- */
+  /* -------- Contact / Assessment Brief Builder (ASI03 Redacted) -------- */
   const briefBox = $("#briefBox");
+  const briefRedactionNote = $("#briefRedactionNote");
   const reqForm = $("#reqForm");
   let lastBrief = "";
 
   function makeBrief() {
-    const org = ($("#reqOrg")?.value || "").trim();
-    const email = ($("#reqEmail")?.value || "").trim();
+    const rOrg = redact(($("#reqOrg")?.value || "").trim());
+    const rEmail = redact(($("#reqEmail")?.value || "").trim());
+    const rScope = redact(($("#reqScope")?.value || "").trim());
+    const totalRedacted = rOrg.count + rEmail.count + rScope.count;
     const region = $("#reqRegion")?.value || "International (Remote · USD)";
     const sector = $("#reqSector")?.value || "General Enterprise";
     const service = $("#reqService")?.value || "General Advisory";
     const timeline = $("#reqTimeline")?.value || "Within 30 days";
-    const scope = ($("#reqScope")?.value || "").trim();
     const wantNda = $("#reqNda")?.checked;
-    return [
+    const lines = [
       "SWASTIK EQUATOR — INTERNATIONAL SECURITY BRIEF",
       "----------------------------------------------",
       `Date (UTC):   ${new Date().toISOString().slice(0, 10)}`,
-      `Organization: ${org}`,
-      `Work Email:   ${email}`,
+      `Organization: ${rOrg.out}`,
+      `Work Email:   ${rEmail.out}`,
       `Region/Bill:  ${region}`,
       `Sector:       ${sector}`,
       `Capability:   ${service}`,
       `Timeline:     ${timeline}`,
       `NDA/RoE Pack: ${wantNda ? "Yes — please send Mutual NDA + RoE template first" : "To be confirmed on call"}`,
-      `Scope Notes:  ${scope || "To be finalized during scoping call"}`,
-      "",
-      "Authorization Mandate: Written Rules of Engagement (RoE) required strictly before active testing."
-    ].join("\n");
+      `Scope Notes:  ${rScope.out || "To be finalized during scoping call"}`
+    ];
+    if (totalRedacted > 0) {
+      lines.push(`ASI03 Guard:  ${totalRedacted} sensitive pattern(s) redacted client-side before brief export`);
+    }
+    lines.push("", "Authorization Mandate: Written Rules of Engagement (RoE) required strictly before active testing.");
+    return { brief: lines.join("\n"), orgSafe: rOrg.out, redactedCount: totalRedacted };
   }
 
   reqForm?.addEventListener("submit", (e) => {
     e.preventDefault();
-    lastBrief = makeBrief();
+    const { brief, orgSafe, redactedCount } = makeBrief();
+    lastBrief = brief;
+    if (briefRedactionNote) {
+      if (redactedCount > 0) {
+        briefRedactionNote.hidden = false;
+        briefRedactionNote.textContent = `ASI03 Guard: ${redactedCount} secret-like pattern(s) were automatically redacted from Organization, Email, or Scope before generating the brief.`;
+      } else {
+        briefRedactionNote.hidden = true;
+        briefRedactionNote.textContent = "";
+      }
+    }
     if (briefBox) {
       briefBox.style.display = "block";
       briefBox.textContent = lastBrief;
     }
-    const subject = encodeURIComponent(`Swastik Equator Assessment Brief — ${($("#reqOrg")?.value || "").trim()}`);
+    const subject = encodeURIComponent(`Swastik Equator Assessment Brief — ${orgSafe}`);
     const body = encodeURIComponent(lastBrief);
     const mailBtn = $("#btnSendMail");
     const waBtn = $("#btnSendWa");
@@ -1242,13 +1651,9 @@ server_tokens off;`;
     if (actions) actions.style.display = "flex";
   });
 
-  $("#btnCopyBrief")?.addEventListener("click", async () => {
+  $("#btnCopyBrief")?.addEventListener("click", () => {
     if (!lastBrief) return;
-    try {
-      await navigator.clipboard.writeText(lastBrief);
-      const b = $("#btnCopyBrief");
-      if (b) { b.textContent = "Copied ✓"; setTimeout(() => { b.textContent = "Copy Brief"; }, 1800); }
-    } catch (_) { /* ignore */ }
+    copyWithFeedback($("#btnCopyBrief"), lastBrief, "Copy Brief");
   });
 
   $("#btnDownloadBrief")?.addEventListener("click", () => {
@@ -1257,196 +1662,792 @@ server_tokens off;`;
   });
 
   /* -------- Scroll Reveal -------- */
-  const io = new IntersectionObserver(
-    (entries) => {
-      entries.forEach((en) => {
-        if (en.isIntersecting) {
-          en.target.classList.add("visible");
-          io.unobserve(en.target);
+  if (typeof IntersectionObserver === "function") {
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add("visible");
+            io.unobserve(en.target);
+          }
+        });
+      },
+      { threshold: 0.06 }
+    );
+    $$(".reveal").forEach((el) => io.observe(el));
+  } else {
+    $$(".reveal").forEach((el) => el.classList.add("visible"));
+  }
+
+  /* -------- Readiness Lab v2.1 (PQC, MCP 2026-07-28, CycloneDX 1.6 CBOM & SRI/JWT) -------- */
+  initTablist($("#readiness-lab .tabs"), () => { /* tabpanel toggling handled by initTablist */ });
+
+  /* String-aware comment stripper preserving URLs (://) and quoted literals */
+  function stripComments(raw, { stripHash = true } = {}) {
+    const src = String(raw || "");
+    let out = "";
+    let i = 0;
+    let quote = null;
+    while (i < src.length) {
+      const ch = src[i];
+      const next = src[i + 1];
+      if (quote) {
+        out += ch;
+        if (ch === "\\" && i + 1 < src.length) {
+          out += next;
+          i += 2;
+          continue;
         }
-      });
-    },
-    { threshold: 0.06 }
-  );
-  $$(".reveal").forEach((el) => io.observe(el));
-
-  /* -------- Interactive PQC, MCP 2026, CycloneDX 1.7 CBOM, EPSS/KEV & OpenVEX/Sigma v2 Lab -------- */
-  let labTab = "pqc";
-  let lastCbom = "";
-  let lastDownloadName = "swastik-equator-cbom.json";
-  let lastDownloadMime = "application/json";
-  const LAB_META = {
-    pqc: {
-      label: "Paste TLS / SSH / crypto config snippet (FIPS 203/204/205 check):",
-      sample: "ssl_protocols TLSv1.1 TLSv1.3;\nssl_ciphers RC4-SHA:AES-256-GCM;\n# Try adding: X25519MLKEM768 ML-DSA-65 SLH-DSA-SHA2-128s"
-    },
-    mcp: {
-      label: "Paste MCP headers / config JSON (MCP 2026-07-28 stateless audit):",
-      sample: "Mcp-Session-Id: legacy-123\nauth: implicit\nMcp-Method: tools/call\nallow_all: true"
-    },
-    cbom: {
-      label: "Comma-separated cryptographic algorithms for CycloneDX 1.7 CBOM:",
-      sample: "X25519MLKEM768, ML-DSA-65, SLH-DSA-SHA2-128s, AES-256-GCM, SHA-384, RSA-2048"
-    },
-    epss: {
-      label: "Enter CVSS v4.0 score, EPSS v4 %, and optional 'kev' flag:",
-      sample: "9.4 48.5 kev exposed"
-    },
-    vex: {
-      label: "Format: 'product | CVE-2026-XXXX | not_affected' (OpenVEX) OR 'sigma | title | indicator | attack.ta0005':",
-      sample: "swastik-gateway | CVE-2026-4242 | not_affected"
+        if (ch === quote) quote = null;
+        i += 1;
+        continue;
+      }
+      if (ch === '"' || ch === "'") {
+        quote = ch;
+        out += ch;
+        i += 1;
+        continue;
+      }
+      if (ch === "/" && next === "*") {
+        i += 2;
+        out += " ";
+        while (i < src.length && !(src[i] === "*" && src[i + 1] === "/")) {
+          if (src[i] === "\n") out += "\n";
+          i += 1;
+        }
+        i += 2;
+        continue;
+      }
+      if (ch === "/" && next === "/" && src[i - 1] !== ":") {
+        while (i < src.length && src[i] !== "\n") i += 1;
+        continue;
+      }
+      if (stripHash && ch === "#") {
+        const prev = i === 0 ? "\n" : src[i - 1];
+        if (prev === "\n" || prev === "\r" || prev === " " || prev === "\t" || prev === ";") {
+          while (i < src.length && src[i] !== "\n") i += 1;
+          continue;
+        }
+      }
+      out += ch;
+      i += 1;
     }
-  };
-  const labInput = $("#labInput");
-  const labLabel = $("#labLabel");
-  const labOut = $("#labOutput");
-  const btnDlCbom = $("#btnDownloadCbom");
+    return out;
+  }
 
-  $$("[data-labtab]").forEach((btn) => {
-    btn.addEventListener("click", () => {
-      $$("[data-labtab]").forEach((b) => {
-        b.classList.remove("active");
-        b.setAttribute("aria-selected", "false");
-      });
-      btn.classList.add("active");
-      btn.setAttribute("aria-selected", "true");
-      labTab = btn.dataset.labtab;
-      if (labLabel) labLabel.textContent = LAB_META[labTab].label;
-      if (labInput) labInput.placeholder = LAB_META[labTab].sample;
-      if (btnDlCbom) btnDlCbom.style.display = "none";
-      if (labOut) labOut.textContent = "Click 'Load Sample' or paste your config, then run analysis.";
+  function isNegatedAt(text, startIdx, endIdx) {
+    const lineStart = Math.max(0, text.lastIndexOf("\n", startIdx - 1) + 1);
+    let lineEnd = text.indexOf("\n", endIdx);
+    if (lineEnd === -1) lineEnd = text.length;
+
+    const beforeRaw = text.slice(Math.max(lineStart, startIdx - 48), startIdx);
+    // Keep only text after last statement delimiter on the same line
+    const delimIdx = Math.max(beforeRaw.lastIndexOf(";"), beforeRaw.lastIndexOf(","));
+    const before = delimIdx >= 0 ? beforeRaw.slice(delimIdx + 1) : beforeRaw;
+
+    // Immediate token prefix like !RC4, -TLSv1.1, ~DES
+    if (/(?:^|[\s:({])[-!~]$/.test(before)) return true;
+
+    // Immediate negation word right before the matched primitive
+    if (/\b(?:no|not|without|disable[ds]?|deny|denied|exclude[ds]?|remove[ds]?|forbid(?:den)?|block(?:ed)?|reject(?:ed)?|avoid|never|prohibit(?:ed)?|ban(?:ned)?)\s+(?:the\s+|any\s+|use\s+of\s+|legacy\s+|header\s+)?$/i.test(before)) {
+      return true;
+    }
+
+    // Trailing negation like "ml-kem: false", "ml-kem = off", "Mcp-Session-Id: none"
+    const after = text.slice(endIdx, Math.min(lineEnd, endIdx + 24));
+    if (/^\s*(?:[:=]\s*(?:false|0|off|no|none|disabled|null)\b|\b(?:disabled|off)\b|\(disabled\)|\bnot\s+enabled\b)/i.test(after)) {
+      return true;
+    }
+    return false;
+  }
+
+  function scanTokenMatches(text, regex) {
+    const rx = new RegExp(regex.source, regex.flags.includes("g") ? regex.flags : `${regex.flags}g`);
+    const active = [];
+    const negated = [];
+    let m;
+    while ((m = rx.exec(text)) !== null) {
+      if (isNegatedAt(text, m.index, m.index + m[0].length)) negated.push(m[0]);
+      else active.push(m[0]);
+      if (m[0].length === 0) rx.lastIndex += 1;
+    }
+    return { active, negated };
+  }
+
+  const PQC_SAMPLE = "ssl_protocols TLSv1.1 TLSv1.3;\nssl_ciphers RC4-SHA:AES-256-GCM;\n# Try adding: X25519MLKEM768 ML-DSA-65";
+  const MCP_SAMPLE = "Mcp-Session-Id: legacy-123\nAccept: */*\nauth: implicit\nMcp-Method: tools/call\nallow_all: true\n/* wildcard * inside comment */";
+  const MCP_JSON_SAMPLE = JSON.stringify({
+    auth: "oauth 2.1",
+    pkce: true,
+    iss: "https://auth.example.com",
+    headers: { "Mcp-Method": "tools/call", "Mcp-Name": "search_docs", "Accept": "*/*" },
+    scopes: ["docs:read"]
+  }, null, 2);
+  const CBOM_SAMPLE = "X25519MLKEM768, ML-KEM-512, ML-KEM-1024, ML-DSA-44, ML-DSA-65, ML-DSA-87, AES-256-GCM, AES-256-CBC, SHA-384, RSA-2048";
+
+  function analyzePqc(rawInput) {
+    const stripped = stripComments(rawInput, { stripHash: true }).trim();
+    if (!stripped) {
+      return "Please paste a TLS / SSH / crypto configuration snippet (comments-only or empty input cannot be scored). Click 'Load Sample' to try an example.";
+    }
+    const cryptoDomainRx = /\b(?:tls|ssl|cipher|rsa|ecdsa|ecdhe?|x25519|ed25519|p-?256|p-?384|p-?521|secp\d+r\d+|prime256v1|dhparam|dhe|md[45]|sha-?\d+|rc4|3des|des|ecb|cbc|gcm|aes|chacha20|ml-?kem|ml-?dsa|slh-?dsa|kyber|dilithium|ssh|kex|curve)\b/i;
+    if (!cryptoDomainRx.test(stripped)) {
+      return "Score: N/A\nNo cryptographic primitives, cipher suites, or TLS/SSH protocol directives were detected in the active (non-comment) text.";
+    }
+
+    const checks = [
+      ["MD4", /\bmd4\b/gi, "CRITICAL", "Replace with SHA-256 / SHA-384"],
+      ["MD5", /\bmd5\b/gi, "CRITICAL", "Replace with SHA-256 / SHA-384"],
+      ["SHA-1", /\bsha-?1\b/gi, "CRITICAL", "Replace with SHA-256 / SHA-384"],
+      ["RC4", /\brc4(?:[-_][a-z0-9]+)*/gi, "CRITICAL", "Replace with AES-256-GCM / ChaCha20-Poly1305"],
+      ["3DES", /\b(?:3des|des[-_]ede3?(?:[-_][a-z0-9]+)*)\b/gi, "CRITICAL", "Replace with AES-256-GCM / ChaCha20-Poly1305"],
+      ["DES", /\bdes(?:[-_](?:cbc|ecb|cfb|ofb))?\b/gi, "CRITICAL", "Replace broken DES with AES-256-GCM / ChaCha20-Poly1305"],
+      ["ECB Mode", /\b(?:aes[-_]?(?:128|192|256)[-_]?ecb|ecb)\b/gi, "CRITICAL", "Replace deterministic ECB mode with AEAD (AES-256-GCM)"],
+      ["SSLv2/SSLv3", /\bssl\s*v?[23]\b/gi, "CRITICAL", "Disable SSLv2/SSLv3 completely; enforce TLS 1.3"],
+      ["Legacy TLS (<1.2)", /\btls\s*v?1(?:\.[01])?(?!\.\d|\d)\b/gi, "CRITICAL", "Enforce TLS 1.3 with hybrid PQC key exchange"],
+      ["RSA-1024/2048", /\brsa[-_ ]?(?:1024|2048)\b/gi, "HIGH", "Plan migration to FIPS 204 ML-DSA-65/87"],
+      ["RSA-3072/4096", /\brsa[-_ ]?(?:3072|4096)\b/gi, "HIGH", "Quantum-vulnerable to Shor's algorithm; plan ML-DSA-65/87 migration"],
+      ["Standalone X25519", /\bx25519\b(?!\s*[-_+]\s*(?:ml-?kem|kyber))/gi, "HIGH", "Upgrade standalone X25519 to hybrid X25519MLKEM768"],
+      ["Ed25519", /\bed25519\b/gi, "HIGH", "Quantum-vulnerable signature; plan FIPS 204 ML-DSA migration"],
+      ["Classic NIST Curve (P-256/secp256r1)", /\b(?:p-?256|secp256r1|prime256v1|p-?384|secp384r1)\b/gi, "HIGH", "Pair classical ECC with hybrid X25519MLKEM768 / ML-DSA"],
+      ["Classic ECC/DH", /\b(?:ecdsa|ecdhe?|dhparam|dhe[-_ ]rsa)\b/gi, "HIGH", "Enable hybrid X25519MLKEM768 key exchange"],
+      ["AES-CBC Mode", /\baes[-_]?(?:128|192|256)[-_]?cbc\b/gi, "MEDIUM", "CBC lacks AEAD & risks padding-oracle flaws; prefer AES-256-GCM"]
+    ];
+
+    const hits = [];
+    const suppressed = [];
+    for (const [label, rx, sev, fix] of checks) {
+      const res = scanTokenMatches(stripped, rx);
+      if (res.active.length) hits.push([label, sev, fix, [...new Set(res.active)]]);
+      if (res.negated.length) suppressed.push(`${label} (${[...new Set(res.negated)].join(", ")})`);
+    }
+
+    const kemRes = scanTokenMatches(stripped, /\b(?:x25519[-_+]?ml-?kem[-_]?768|ml-?kem[-_]?(?:512|768|1024)|ml-?kem|kyber[-_]?(?:512|768|1024)?)\b/gi);
+    const sigRes = scanTokenMatches(stripped, /\b(?:ml-?dsa[-_]?(?:44|65|87)|ml-?dsa|slh-?dsa[-_a-z0-9]*|dilithium[-_]?[235]?)\b/gi);
+    const tls13Res = scanTokenMatches(stripped, /\btls\s*v?1\.3\b/gi);
+
+    const hasKem = kemRes.active.length > 0;
+    const hasSig = sigRes.active.length > 0;
+    const hasTls13 = tls13Res.active.length > 0;
+    const negatedPqc = [...new Set([...kemRes.negated, ...sigRes.negated])];
+
+    if (negatedPqc.length) {
+      hits.push(["PQC Explicitly Disabled", "HIGH", "Re-enable hybrid PQC algorithms instead of disabling them", negatedPqc]);
+    }
+    if (hasKem && !hasTls13) {
+      hits.push(["Hybrid KEM Without TLS 1.3", "HIGH", "Hybrid ML-KEM key exchange requires TLS 1.3 (RFC 8446); declare TLSv1.3 explicitly", kemRes.active]);
+    }
+
+    const penalty = hits.reduce((sum, h) => sum + (h[1] === "CRITICAL" ? 28 : h[1] === "HIGH" ? 14 : 8), 0);
+    const bonus = (hasKem && hasTls13) || hasSig ? 10 : 0;
+    const score = Math.max(0, Math.min(100, 100 - penalty + bonus));
+    const lines = [
+      "NIST FIPS 203 (ML-KEM) / FIPS 204 (ML-DSA) READINESS",
+      `Score: ${score}/100 | Hybrid PQC Detected: ${hasKem || hasSig ? "YES" : "NO"} | TLS 1.3 Active: ${hasTls13 ? "YES" : "NO"}`,
+      hits.length
+        ? "\nFindings:\n" + hits.map((h) => ` - [${h[1]}] ${h[0]} (${h[3].slice(0, 3).join(", ")}) -> ${h[2]}`).join("\n")
+        : "\nNo quantum-vulnerable or legacy primitives matched in active directives."
+    ];
+    if (suppressed.length) {
+      lines.push(`\nIgnored negated/disabled legacy directives: ${suppressed.join("; ")}`);
+    }
+    return lines.join("\n");
+  }
+
+  function hasWildcardScopeToken(val) {
+    const tokens = Array.isArray(val)
+      ? val.map((x) => String(x).trim())
+      : String(val || "").split(/[\s,]+/).map((x) => x.trim());
+    return tokens.some((tok) => {
+      if (!tok || /^[^/\s]+\/[^/\s]+$/.test(tok)) return false; // ignore HTTP media types like */* or text/*
+      return tok === "*" || tok === "*.*" || /^(?:all|tools|shell|admin|\*):\*$/i.test(tok);
     });
-  });
+  }
 
-  $("#btnLabSample")?.addEventListener("click", () => {
-    if (labInput) labInput.value = LAB_META[labTab].sample;
-  });
+  function analyzeMcpJson(obj) {
+    const issues = [];
+    let hasSessionViolation = false;
+    let hasOAuth21 = false;
+    let hasPkce = false;
+    let hasIss = false;
+    let hasMethod = false;
+    let hasName = false;
+    let hasLegacyGrant = false;
+    let hasWildcardOrShell = false;
 
-  $("#btnRunLab")?.addEventListener("click", () => {
-    const raw = (labInput?.value || LAB_META[labTab].sample).trim();
-    if (btnDlCbom) btnDlCbom.style.display = "none";
-    if (labTab === "pqc") {
-      const checks = [
-        ["MD5", /\bmd5\b/i, "CRITICAL", "Replace with SHA-256 / SHA-384"],
-        ["SHA-1", /\bsha-?1\b/i, "CRITICAL", "Replace with SHA-256 / SHA-384"],
-        ["RC4/3DES", /\b(?:rc4|3des|des-cbc)\b/i, "CRITICAL", "Replace with AES-256-GCM / ChaCha20-Poly1305"],
-        ["Legacy TLS (<1.2)", /\btlsv?1(?:\.[01])?(?!\.\d)\b/i, "CRITICAL", "Enforce TLS 1.3 with hybrid PQC"],
-        ["RSA-1024/2048", /\brsa[-_ ]?(?:1024|2048)\b/i, "HIGH", "Plan migration to FIPS 204 ML-DSA / FIPS 205 SLH-DSA"],
-        ["Classic ECC/DH", /\b(?:ecdsa|ecdh|dhparam|dhe-rsa)\b/i, "HIGH", "Enable hybrid X25519MLKEM768 key exchange"]
-      ];
-      const hits = checks.filter((c) => c[1].test(raw));
-      const hybrid = /ml-?kem|x25519mlkem768|ml-?dsa|slh-?dsa/i.test(raw);
-      const slh = /slh-?dsa|sphincs\+?/i.test(raw);
-      const score = Math.max(0, Math.min(100, 100 - hits.reduce((a, h) => a + (h[2] === "CRITICAL" ? 28 : 14), 0) + (hybrid ? 10 : 0)));
-      const lines = [
-        "NIST FIPS 203 (ML-KEM) / FIPS 204 (ML-DSA) / FIPS 205 (SLH-DSA) READINESS",
-        `Score: ${score}/100 | Hybrid PQC: ${hybrid ? "YES" : "NO"} | SLH-DSA: ${slh ? "YES" : "NO"}`,
-        hits.length ? "\nFindings:\n" + hits.map((h) => ` - [${h[2]}] ${h[0]} -> ${h[3]}`).join("\n") : "\nNo quantum-vulnerable or legacy primitives matched."
-      ];
-      if (labOut) labOut.textContent = lines.join("\n");
-    } else if (labTab === "mcp") {
-      const issues = [];
-      if (/Mcp-Session-Id/i.test(raw)) issues.push("[HIGH] MCP-2026-STATELESS-01: Remove legacy Mcp-Session-Id; authenticate every stateless request.");
-      if (!/oauth\s*2\.1|pkce/i.test(raw)) issues.push("[HIGH] MCP-2026-AUTH-02: Missing OAuth 2.1 + PKCE marker.");
-      if (!/\biss\b|rfc\s*9207/i.test(raw)) issues.push("[MEDIUM] MCP-2026-MIXUP-03: Missing RFC 9207 'iss' issuer validation.");
-      if (!/Mcp-Method|Mcp-Name/i.test(raw)) issues.push("[MEDIUM] MCP-2026-GATEWAY-04: Add Mcp-Method / Mcp-Name gateway policy headers.");
-      if (/implicit|password\s+grant/i.test(raw)) issues.push("[CRITICAL] MCP-2026-LEGACY-05: Deprecated OAuth implicit/password grant detected.");
-      if (/allow_all|\*|shell\s*[:=]\s*true/i.test(raw)) issues.push("[CRITICAL] MCP-2026-SCOPE-06: Over-broad wildcard or unapproved shell scope.");
-      if (labOut) {
-        labOut.textContent = [
-          "MCP 2026-07-28 STATELESS SECURITY AUDIT",
-          `Status: ${issues.length === 0 ? "COMPLIANT" : `${issues.length} issue(s) found`}`,
-          issues.length ? "\n" + issues.map((i) => " - " + i).join("\n") : "\nNo policy violations detected."
-        ].join("\n");
+    const sessionFalseVals = new Set(["", "none", "disabled", "off", "false", "null"]);
+    const pkceOkVals = new Set(["true", "required", "enabled", "s256"]);
+
+    function walk(node, parentKey = "") {
+      if (node === null || node === undefined) return;
+      if (Array.isArray(node)) {
+        if (/^(?:scopes?|permissions?|allowed_?tools?|tools?)$/i.test(parentKey) && hasWildcardScopeToken(node)) {
+          hasWildcardOrShell = true;
+        }
+        if (/^(?:grant_?types?|flows?)$/i.test(parentKey) && node.some((v) => /\b(?:implicit|password)\b/i.test(String(v)))) {
+          hasLegacyGrant = true;
+        }
+        if (/^(?:required_?headers?|headers?)$/i.test(parentKey)) {
+          node.forEach((v) => {
+            const sv = String(v).trim().toLowerCase();
+            if (sv === "mcp-method") hasMethod = true;
+            if (sv === "mcp-name") hasName = true;
+          });
+        }
+        node.forEach((item) => { if (item && typeof item === "object") walk(item, parentKey); });
+        return;
       }
-    } else if (labTab === "epss") {
-      const nums = raw.match(/\d+(?:\.\d+)?/g) || [];
-      const cvss = Math.min(10, Math.max(0, parseFloat(nums[0] || "0")));
-      const epss = Math.min(100, Math.max(0, parseFloat(nums[1] || "0")));
-      const kev = /\bkev\b|\btrue\b|\byes\b/i.test(raw);
-      const exposed = /\bexposed\b|\bpublic\b/i.test(raw);
-      const composite = Math.min(100, Math.round(cvss * 4.5 + epss * 0.4 + (kev ? 25 : 0) + (exposed ? 10 : 0)));
-      const prio = (kev || (cvss >= 9 && epss >= 20) || composite >= 80) ? "P0-Immediate (24h SLA)" : (cvss >= 7 || epss >= 10 || composite >= 55) ? "P1-7d SLA" : (cvss >= 4 || epss >= 1 || composite >= 30) ? "P2-30d SLA" : "P3-Backlog";
-      const craReq = kev && (exposed || cvss >= 7);
-      if (labOut) {
-        labOut.textContent = [
-          "CVSS v4.0 + EPSS v4 + CISA KEV TRIAGE",
-          `CVSS: ${cvss} | EPSS: ${epss}% | KEV: ${kev ? "YES" : "NO"} | Exposed: ${exposed ? "YES" : "NO"}`,
-          `Composite Risk: ${composite}/100 -> ${prio}`,
-          `EU CRA Article 14 (active Sep 11, 2026): ${craReq ? "REQUIRED — 24h early warning / 72h ENISA notification" : "Not triggered (monitor CVEs continuously)"}`
-        ].join("\n");
+      if (typeof node !== "object") return;
+
+      for (const [rawKey, val] of Object.entries(node)) {
+        const k = rawKey.trim().toLowerCase();
+        if (k === "accept") continue;
+
+        if (k === "mcp-session-id" || k === "mcp_session_id") {
+          if (val === true || (typeof val === "number" && val !== 0)) hasSessionViolation = true;
+          else if (typeof val === "string" && !sessionFalseVals.has(val.trim().toLowerCase())) hasSessionViolation = true;
+        }
+        if (k === "oauth" || k === "oauth2" || k === "oauth_version" || k === "auth" || k === "auth_type" || k === "protocol") {
+          if (typeof val === "string") {
+            if (/oauth\s*2\.1|^2\.1$/i.test(val.trim())) hasOAuth21 = true;
+            if (/\b(?:implicit|password)\b/i.test(val)) hasLegacyGrant = true;
+          } else if (val && typeof val === "object" && /^2\.1$/i.test(String(val.version || "").trim())) {
+            hasOAuth21 = true;
+          }
+        }
+        if (k === "pkce") {
+          if (val === true || (typeof val === "string" && pkceOkVals.has(val.trim().toLowerCase()))) hasPkce = true;
+        }
+        if (k === "code_challenge_method" && typeof val === "string" && val.trim().toUpperCase() === "S256") {
+          hasPkce = true;
+        }
+        if (k === "iss" || k === "issuer" || k === "rfc9207" || k === "rfc_9207" || k === "validate_issuer" || k === "issuer_validation") {
+          if (val === true) hasIss = true;
+          else if (typeof val === "string" && !sessionFalseVals.has(val.trim().toLowerCase())) hasIss = true;
+        }
+        if (k === "mcp-method" || k === "mcp_method") {
+          if (val === true || (typeof val === "string" && !sessionFalseVals.has(val.trim().toLowerCase()))) hasMethod = true;
+        }
+        if (k === "mcp-name" || k === "mcp_name") {
+          if (val === true || (typeof val === "string" && !sessionFalseVals.has(val.trim().toLowerCase()))) hasName = true;
+        }
+        if (/^(?:grant_?types?|flow|auth_?flow)$/i.test(k)) {
+          if (typeof val === "string" && /\b(?:implicit|password)\b/i.test(val)) hasLegacyGrant = true;
+        }
+        if (/^(?:allow_?all|shell|exec|unrestricted)$/i.test(k) && val === true) {
+          hasWildcardOrShell = true;
+        }
+        if (/^(?:scopes?|permissions?|allowed_?tools?|tools?)$/i.test(k) && typeof val === "string" && hasWildcardScopeToken(val)) {
+          hasWildcardOrShell = true;
+        }
+        if (val && typeof val === "object") walk(val, k);
       }
-    } else if (labTab === "vex") {
-      const parts = raw.split("|").map((s) => s.trim());
-      if (parts[0].toLowerCase() === "sigma") {
-        const title = parts[1] || "Potential Indirect Prompt Injection";
-        const ind = (parts[2] || "IGNORE PREVIOUS INSTRUCTIONS").replace(/"/g, "'");
-        const tag = (parts[3] || "attack.aml_t0051").toLowerCase().replace(/[^a-z0-9._-]/g, "");
-        lastCbom = [
-          `title: ${title}`,
-          "status: experimental",
-          "description: Sigma v2 rule mapped to MITRE ATT&CK v20 / ATLAS.",
-          "tags:",
-          `  - ${tag}`,
-          "logsource:",
-          "  category: ai_gateway",
-          "detection:",
-          "  selection:",
-          `    message|contains: "${ind}"`,
-          "  condition: selection",
-          "level: high"
-        ].join("\n");
-        lastDownloadName = "swastik-equator-sigma-v2.yml";
-        lastDownloadMime = "text/yaml";
-      } else {
-        const prod = (parts[0] || "client-service").toLowerCase().replace(/[^a-z0-9._-]+/g, "-");
-        const cve = (parts[1] || "CVE-2026-0000").toUpperCase().replace(/[^A-Z0-9-]/g, "");
-        const st = ["not_affected", "affected", "fixed", "under_investigation"].includes(parts[2]) ? parts[2] : "not_affected";
-        lastCbom = JSON.stringify({
-          "@context": "https://openvex.dev/ns/v0.2.0",
-          "@id": `https://swastik-equator.vercel.app/vex/${cve.toLowerCase()}`,
-          author: "Swastik Equator Security Engineering",
-          timestamp: new Date().toISOString(),
-          version: 1,
-          statements: [{ vulnerability: { name: cve }, products: [{ "@id": `pkg:generic/${prod}` }], status: st, ...(st === "not_affected" ? { justification: "vulnerable_code_not_in_execute_path" } : {}) }]
-        }, null, 2);
-        lastDownloadName = "swastik-equator-openvex.json";
-        lastDownloadMime = "application/json";
+    }
+
+    walk(obj);
+
+    if (hasSessionViolation) issues.push("[HIGH] MCP-2026-STATELESS-01: Remove legacy Mcp-Session-Id; authenticate every stateless request.");
+    if (!hasOAuth21 || !hasPkce) {
+      const missing = [!hasOAuth21 && "OAuth 2.1", !hasPkce && "PKCE (S256)"].filter(Boolean).join(" + ");
+      issues.push(`[HIGH] MCP-2026-AUTH-02: Missing required ${missing} authorization control(s).`);
+    }
+    if (!hasIss) issues.push("[MEDIUM] MCP-2026-MIXUP-03: Missing RFC 9207 'iss' issuer validation.");
+    if (!hasMethod || !hasName) {
+      const missing = [!hasMethod && "Mcp-Method", !hasName && "Mcp-Name"].filter(Boolean).join(" + ");
+      issues.push(`[MEDIUM] MCP-2026-GATEWAY-04: Missing required gateway policy header(s): ${missing}.`);
+    }
+    if (hasLegacyGrant) issues.push("[CRITICAL] MCP-2026-LEGACY-05: Deprecated OAuth implicit/password grant detected.");
+    if (hasWildcardOrShell) issues.push("[CRITICAL] MCP-2026-SCOPE-06: Over-broad wildcard scope or unapproved shell/allow_all enabled.");
+
+    return [
+      "MCP 2026-07-28 STATELESS SECURITY AUDIT (JSON STRUCTURAL)",
+      `Status: ${issues.length === 0 ? "COMPLIANT" : `${issues.length} issue(s) found`}`,
+      issues.length ? "\n" + issues.map((i) => " - " + i).join("\n") : "\nNo policy violations detected."
+    ].join("\n");
+  }
+
+  function analyzeMcp(rawInput) {
+    const stripped = stripComments(rawInput, { stripHash: true }).trim();
+    if (!stripped) {
+      return "Please paste MCP headers or JSON config (comments-only or empty input cannot be audited). Click 'Load Header Sample' or 'Load JSON Sample'.";
+    }
+    if (stripped.startsWith("{") || stripped.startsWith("[")) {
+      try {
+        return analyzeMcpJson(JSON.parse(stripped));
+      } catch (_) {
+        /* fall through to text/header analysis */
       }
-      if (labOut) labOut.textContent = lastCbom;
-      if (btnDlCbom) { btnDlCbom.textContent = `Download ${lastDownloadName}`; btnDlCbom.style.display = "inline-flex"; }
+    }
+
+    // Filter out Accept headers and strip HTTP media types so Accept: */* never triggers wildcard scope flag
+    const cleanLines = stripped
+      .split(/\r?\n/)
+      .filter((line) => !/^\s*accept\s*:/i.test(line))
+      .map((line) => line.replace(/\b[a-z0-9.+-]+\/\*|\*\/\*/gi, ""));
+    const cleanText = cleanLines.join("\n");
+
+    const sessionRes = scanTokenMatches(cleanText, /\bmcp[-_ ]?session[-_ ]?id\b/gi);
+    const hasOAuth21 = scanTokenMatches(cleanText, /\boauth\s*2\.1\b/gi).active.length > 0;
+    const hasPkce = scanTokenMatches(cleanText, /\bpkce\b/gi).active.length > 0;
+    const hasIss = scanTokenMatches(cleanText, /\b(?:iss|rfc\s*9207)\b/gi).active.length > 0;
+    const hasMethod = scanTokenMatches(cleanText, /\bmcp[-_ ]?method\b/gi).active.length > 0;
+    const hasName = scanTokenMatches(cleanText, /\bmcp[-_ ]?name\b/gi).active.length > 0;
+    const hasLegacy = scanTokenMatches(cleanText, /\b(?:implicit|password\s+grant)\b/gi).active.length > 0;
+
+    let hasWildcard = false;
+    if (/\ballow_?all\s*[:=]\s*true\b/i.test(cleanText) || /\bshell\s*[:=]\s*true\b/i.test(cleanText)) {
+      hasWildcard = true;
+    }
+    cleanLines.forEach((line) => {
+      const m = line.match(/\b(?:scopes?|permissions?|allowed_?tools?|tools?)\s*[:=]\s*(.+)$/i);
+      if (m && hasWildcardScopeToken(m[1].replace(/[\[\]"']/g, " "))) hasWildcard = true;
+    });
+
+    const issues = [];
+    if (sessionRes.active.length) issues.push("[HIGH] MCP-2026-STATELESS-01: Remove legacy Mcp-Session-Id; authenticate every stateless request.");
+    if (!hasOAuth21 || !hasPkce) {
+      const missing = [!hasOAuth21 && "OAuth 2.1", !hasPkce && "PKCE"].filter(Boolean).join(" + ");
+      issues.push(`[HIGH] MCP-2026-AUTH-02: Missing required ${missing} authorization control(s).`);
+    }
+    if (!hasIss) issues.push("[MEDIUM] MCP-2026-MIXUP-03: Missing RFC 9207 'iss' issuer validation.");
+    if (!hasMethod || !hasName) {
+      const missing = [!hasMethod && "Mcp-Method", !hasName && "Mcp-Name"].filter(Boolean).join(" + ");
+      issues.push(`[MEDIUM] MCP-2026-GATEWAY-04: Missing required gateway policy header(s): ${missing}.`);
+    }
+    if (hasLegacy) issues.push("[CRITICAL] MCP-2026-LEGACY-05: Deprecated OAuth implicit/password grant detected.");
+    if (hasWildcard) issues.push("[CRITICAL] MCP-2026-SCOPE-06: Over-broad wildcard scope or unapproved shell/allow_all enabled.");
+
+    return [
+      "MCP 2026-07-28 STATELESS SECURITY AUDIT",
+      `Status: ${issues.length === 0 ? "COMPLIANT" : `${issues.length} issue(s) found`}`,
+      issues.length ? "\n" + issues.map((i) => " - " + i).join("\n") : "\nNo policy violations detected."
+    ].join("\n");
+  }
+
+  function makeUuidV4() {
+    if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
+      return crypto.randomUUID();
+    }
+    const bytes = new Uint8Array(16);
+    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+      crypto.getRandomValues(bytes);
     } else {
-      const algs = raw.split(/[,\n]+/).map((s) => s.trim()).filter(Boolean).slice(0, 30);
-      const pqcRx = /ml-?kem|ml-?dsa|slh-?dsa|x25519mlkem/i;
-      const safeRx = /ml-?kem|ml-?dsa|slh-?dsa|x25519mlkem|aes-?256|sha-?(?:256|384|512)|chacha20/i;
-      const obj = {
-        bomFormat: "CycloneDX",
-        specVersion: "1.7",
-        version: 1,
-        metadata: {
-          timestamp: new Date().toISOString(),
-          component: { type: "application", name: "swastik-equator-client-asset" }
+      for (let i = 0; i < 16; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+    }
+    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+    const hex = [...bytes].map((b) => b.toString(16).padStart(2, "0")).join("");
+    return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
+  }
+
+  function classifyAlgorithmForCbom(name) {
+    const n = name.trim();
+    const u = n.toUpperCase();
+
+    if (/X25519[-_+]?ML[-_]?KEM[-_]?768|ML[-_]?KEM[-_]?768|KYBER[-_]?768/.test(u)) {
+      return {
+        primitive: "kem",
+        parameterSetIdentifier: "768",
+        nistQuantumSecurityLevel: 3,
+        cryptoFunctions: ["keygen", "encapsulate", "decapsulate"],
+        quantumSafe: "true",
+        note: u.includes("X25519") ? "Hybrid post-quantum key encapsulation (FIPS 203 ML-KEM-768 + X25519)." : "NIST FIPS 203 ML-KEM-768."
+      };
+    }
+    if (/ML[-_]?KEM[-_]?512|KYBER[-_]?512/.test(u)) {
+      return { primitive: "kem", parameterSetIdentifier: "512", nistQuantumSecurityLevel: 1, cryptoFunctions: ["keygen", "encapsulate", "decapsulate"], quantumSafe: "true" };
+    }
+    if (/ML[-_]?KEM[-_]?1024|KYBER[-_]?1024/.test(u)) {
+      return { primitive: "kem", parameterSetIdentifier: "1024", nistQuantumSecurityLevel: 5, cryptoFunctions: ["keygen", "encapsulate", "decapsulate"], quantumSafe: "true" };
+    }
+    if (/ML[-_]?DSA[-_]?44|DILITHIUM2/.test(u)) {
+      return { primitive: "signature", parameterSetIdentifier: "44", nistQuantumSecurityLevel: 2, cryptoFunctions: ["keygen", "sign", "verify"], quantumSafe: "true" };
+    }
+    if (/ML[-_]?DSA[-_]?65|DILITHIUM3/.test(u)) {
+      return { primitive: "signature", parameterSetIdentifier: "65", nistQuantumSecurityLevel: 3, cryptoFunctions: ["keygen", "sign", "verify"], quantumSafe: "true" };
+    }
+    if (/ML[-_]?DSA[-_]?87|DILITHIUM5/.test(u)) {
+      return { primitive: "signature", parameterSetIdentifier: "87", nistQuantumSecurityLevel: 5, cryptoFunctions: ["keygen", "sign", "verify"], quantumSafe: "true" };
+    }
+    const slh = u.match(/SLH[-_]?DSA.*?(128|192|256)/);
+    if (slh) {
+      const lvl = slh[1] === "128" ? 1 : slh[1] === "192" ? 3 : 5;
+      return { primitive: "signature", parameterSetIdentifier: slh[1], nistQuantumSecurityLevel: lvl, cryptoFunctions: ["keygen", "sign", "verify"], quantumSafe: "true" };
+    }
+    const aes = u.match(/^AES[-_]?(128|192|256)?(?:[-_]?(GCM|CBC|ECB|CTR|CCM))?/);
+    if (aes) {
+      const keyBits = aes[1] || "256";
+      const mode = (aes[2] || "").toLowerCase();
+      if (mode === "cbc") {
+        return {
+          primitive: "block-cipher",
+          parameterSetIdentifier: keyBits,
+          mode: "cbc",
+          padding: "pkcs7",
+          nistQuantumSecurityLevel: 0,
+          cryptoFunctions: ["keygen", "encrypt", "decrypt"],
+          quantumSafe: keyBits === "256" ? "conditional" : "false",
+          note: "CBC mode lacks built-in authentication and is vulnerable to padding-oracle attacks; prefer AES-256-GCM (AEAD)."
+        };
+      }
+      if (mode === "ecb") {
+        return {
+          primitive: "block-cipher",
+          parameterSetIdentifier: keyBits,
+          mode: "ecb",
+          nistQuantumSecurityLevel: 0,
+          cryptoFunctions: ["keygen", "encrypt", "decrypt"],
+          quantumSafe: "false",
+          note: "ECB leaks plaintext patterns; migrate to AES-256-GCM."
+        };
+      }
+      if (mode === "gcm" || mode === "ccm") {
+        return {
+          primitive: "ae",
+          parameterSetIdentifier: keyBits,
+          mode,
+          nistQuantumSecurityLevel: 0,
+          cryptoFunctions: ["keygen", "encrypt", "decrypt", "tag"],
+          quantumSafe: keyBits === "256" ? "true" : "false"
+        };
+      }
+      return {
+        primitive: "block-cipher",
+        parameterSetIdentifier: keyBits,
+        mode: mode || "unknown",
+        nistQuantumSecurityLevel: 0,
+        cryptoFunctions: ["keygen", "encrypt", "decrypt"],
+        quantumSafe: keyBits === "256" ? "conditional" : "false"
+      };
+    }
+    if (/CHACHA20/.test(u)) {
+      return { primitive: "ae", parameterSetIdentifier: "256", nistQuantumSecurityLevel: 0, cryptoFunctions: ["keygen", "encrypt", "decrypt", "tag"], quantumSafe: "true" };
+    }
+    const sha = u.match(/^SHA[-_]?(1|256|384|512)$/);
+    if (sha) {
+      return {
+        primitive: "hash",
+        parameterSetIdentifier: sha[1],
+        nistQuantumSecurityLevel: 0,
+        cryptoFunctions: ["digest"],
+        quantumSafe: sha[1] === "1" ? "false" : "true"
+      };
+    }
+    if (/^MD[45]$/.test(u)) {
+      return { primitive: "hash", nistQuantumSecurityLevel: 0, cryptoFunctions: ["digest"], quantumSafe: "false", note: "Cryptographically broken hash; replace with SHA-256/SHA-384." };
+    }
+    const rsa = u.match(/^RSA[-_ ]?(\d{3,4})?$/);
+    if (rsa) {
+      return {
+        primitive: "pke",
+        parameterSetIdentifier: rsa[1] || "unknown",
+        nistQuantumSecurityLevel: 0,
+        cryptoFunctions: ["keygen", "encrypt", "decrypt", "sign", "verify"],
+        quantumSafe: "false",
+        note: "Classical RSA is quantum-vulnerable (Shor's algorithm)."
+      };
+    }
+    if (/^X25519$|^ECDH$|^ECDHE$|^DH$/.test(u)) {
+      return { primitive: "key-agree", nistQuantumSecurityLevel: 0, cryptoFunctions: ["keygen"], quantumSafe: "false" };
+    }
+    if (/^ED25519$|^ECDSA$|^P-?256$|^SECP256R1$/.test(u)) {
+      return { primitive: "signature", nistQuantumSecurityLevel: 0, cryptoFunctions: ["keygen", "sign", "verify"], quantumSafe: "false" };
+    }
+    if (/^RC4/.test(u)) {
+      return { primitive: "stream-cipher", nistQuantumSecurityLevel: 0, cryptoFunctions: ["keygen", "encrypt", "decrypt"], quantumSafe: "false" };
+    }
+    if (/^(?:3DES|DES)/.test(u)) {
+      return { primitive: "block-cipher", nistQuantumSecurityLevel: 0, cryptoFunctions: ["keygen", "encrypt", "decrypt"], quantumSafe: "false" };
+    }
+    return { primitive: "unknown", nistQuantumSecurityLevel: 0, cryptoFunctions: ["unknown"], quantumSafe: "false" };
+  }
+
+  const CBOM_HARD_MAX = 250;
+  function buildCbom(rawInput) {
+    const allAlgs = String(rawInput || "").split(/[,\n]+/).map((s) => s.trim()).filter(Boolean);
+    if (!allAlgs.length) return { obj: null, warning: "Enter at least one cryptographic algorithm (or click 'Load Sample')." };
+    const truncated = allAlgs.length > CBOM_HARD_MAX;
+    const algs = truncated ? allAlgs.slice(0, CBOM_HARD_MAX) : allAlgs;
+    const warning = truncated
+      ? `Warning: Input contained ${allAlgs.length} items; output was truncated to ${CBOM_HARD_MAX} components to protect browser responsiveness.`
+      : allAlgs.length > 30
+        ? `Generated all ${allAlgs.length} components (no 30-item truncation applied).`
+        : "";
+    const obj = {
+      $schema: "http://cyclonedx.org/schema/bom-1.7.schema.json",
+      bomFormat: "CycloneDX",
+      specVersion: "1.7",
+      serialNumber: `urn:uuid:${makeUuidV4()}`,
+      version: 1,
+      metadata: {
+        timestamp: new Date().toISOString(),
+        tools: {
+          components: [{ type: "application", name: "Swastik Equator Readiness Lab", version: "2.1.0" }]
         },
-        components: algs.map((name, i) => ({
+        component: { type: "application", name: "swastik-equator-client-asset" }
+      },
+      components: algs.map((name, i) => {
+        const meta = classifyAlgorithmForCbom(name);
+        const algProps = {
+          primitive: meta.primitive,
+          nistQuantumSecurityLevel: meta.nistQuantumSecurityLevel,
+          cryptoFunctions: meta.cryptoFunctions
+        };
+        if (meta.parameterSetIdentifier) algProps.parameterSetIdentifier = meta.parameterSetIdentifier;
+        if (meta.mode) algProps.mode = meta.mode;
+        if (meta.padding) algProps.padding = meta.padding;
+        const props = [{ name: "swastik:quantum-safe", value: meta.quantumSafe }];
+        if (meta.note) props.push({ name: "swastik:security-note", value: meta.note });
+        return {
           type: "cryptographic-asset",
           "bom-ref": `crypto-${i + 1}`,
           name,
           cryptoProperties: {
             assetType: "algorithm",
-            algorithmProperties: { nistQuantumSecurityLevel: pqcRx.test(name) ? 3 : safeRx.test(name) ? 1 : 0 }
+            algorithmProperties: algProps
           },
-          properties: [{ name: "swastik:quantum-safe", value: String(safeRx.test(name)) }]
-        }))
-      };
-      lastCbom = JSON.stringify(obj, null, 2);
-      lastDownloadName = "swastik-equator-cbom.json";
-      lastDownloadMime = "application/json";
-      if (labOut) labOut.textContent = lastCbom;
-      if (btnDlCbom) { btnDlCbom.textContent = "Download cbom.json"; btnDlCbom.style.display = "inline-flex"; }
+          properties: props
+        };
+      })
+    };
+    return { obj, warning };
+  }
+
+  /* PQC panel bindings */
+  const labPqcInput = $("#labInput");
+  const labPqcOut = $("#labOutput");
+  $("#btnSamplePqc")?.addEventListener("click", () => { if (labPqcInput) labPqcInput.value = PQC_SAMPLE; });
+  $("#btnClearPqc")?.addEventListener("click", () => {
+    if (labPqcInput) labPqcInput.value = "";
+    if (labPqcOut) labPqcOut.textContent = "Cleared. Paste a TLS/SSH snippet or click 'Load Sample'.";
+  });
+  $("#btnRunPqc")?.addEventListener("click", () => {
+    if (labPqcOut) labPqcOut.textContent = analyzePqc(labPqcInput?.value || "");
+  });
+
+  /* MCP panel bindings */
+  const labMcpInput = $("#labMcpInput");
+  const labMcpOut = $("#labMcpOutput");
+  $("#btnSampleMcp")?.addEventListener("click", () => { if (labMcpInput) labMcpInput.value = MCP_SAMPLE; });
+  $("#btnSampleMcpJson")?.addEventListener("click", () => { if (labMcpInput) labMcpInput.value = MCP_JSON_SAMPLE; });
+  $("#btnClearMcp")?.addEventListener("click", () => {
+    if (labMcpInput) labMcpInput.value = "";
+    if (labMcpOut) labMcpOut.textContent = "Cleared. Paste MCP headers or JSON config, then run audit.";
+  });
+  $("#btnRunMcp")?.addEventListener("click", () => {
+    if (labMcpOut) labMcpOut.textContent = analyzeMcp(labMcpInput?.value || "");
+  });
+
+  /* CBOM panel bindings */
+  const labCbomInput = $("#labCbomInput");
+  const labCbomOut = $("#labCbomOutput");
+  const labCbomNotice = $("#labCbomNotice");
+  const btnDlCbom = $("#btnDownloadCbom");
+  let lastCbom = "";
+  let lastDownloadName = "swastik-equator-cbom.json";
+  let lastDownloadMime = "application/json";
+  $("#btnSampleCbom")?.addEventListener("click", () => { if (labCbomInput) labCbomInput.value = CBOM_SAMPLE; });
+  $("#btnRunCbom")?.addEventListener("click", () => {
+    const { obj, warning } = buildCbom(labCbomInput?.value || "");
+    if (!obj) {
+      lastCbom = "";
+      if (btnDlCbom) btnDlCbom.style.display = "none";
+      if (labCbomNotice) { labCbomNotice.hidden = true; labCbomNotice.textContent = ""; }
+      if (labCbomOut) labCbomOut.textContent = warning;
+      return;
+    }
+    lastCbom = JSON.stringify(obj, null, 2);
+    if (labCbomNotice) {
+      if (warning) { labCbomNotice.hidden = false; labCbomNotice.textContent = warning; }
+      else { labCbomNotice.hidden = true; labCbomNotice.textContent = ""; }
+    }
+    if (labCbomOut) labCbomOut.textContent = lastCbom;
+    if (btnDlCbom) btnDlCbom.style.display = "inline-flex";
+  });
+  btnDlCbom?.addEventListener("click", () => {
+    if (lastCbom) downloadFile(lastDownloadName, lastCbom, lastDownloadMime);
+  });
+
+  /* Offline WebCrypto SRI SHA-384 Generator */
+  function bytesToBase64(uint8) {
+    let bin = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < uint8.length; i += chunk) {
+      bin += String.fromCharCode(...uint8.subarray(i, i + chunk));
+    }
+    return btoa(bin);
+  }
+
+  async function computeSriIntegrity(bytes, sourceLabel = "text input") {
+    if (!globalThis.crypto?.subtle?.digest) {
+      throw new Error("WebCrypto API (crypto.subtle.digest) is unavailable in this context (requires HTTPS or localhost).");
+    }
+    const [d384, d256, d512] = await Promise.all([
+      crypto.subtle.digest("SHA-384", bytes),
+      crypto.subtle.digest("SHA-256", bytes),
+      crypto.subtle.digest("SHA-512", bytes)
+    ]);
+    const sha384 = `sha384-${bytesToBase64(new Uint8Array(d384))}`;
+    const sha256 = `sha256-${bytesToBase64(new Uint8Array(d256))}`;
+    const sha512 = `sha512-${bytesToBase64(new Uint8Array(d512))}`;
+    const attr = `integrity="${sha384}" crossorigin="anonymous"`;
+    const snippet = `<script src="https://cdn.example.com/asset.js" ${attr}></script>`;
+    return {
+      attr,
+      text: [
+        `WEBCRYPTO SRI INTEGRITY (${sourceLabel}, ${bytes.byteLength} bytes)`,
+        `SHA-384 (Recommended): ${sha384}`,
+        `SHA-256:               ${sha256}`,
+        `SHA-512:               ${sha512}`,
+        "",
+        "Ready-to-paste HTML tag:",
+        snippet
+      ].join("\n")
+    };
+  }
+
+  const sriInput = $("#sriInput");
+  const sriFile = $("#sriFile");
+  const sriOut = $("#sriOutput");
+  let lastSriAttr = "";
+
+  $("#btnSampleSri")?.addEventListener("click", () => {
+    if (sriInput) sriInput.value = "/* Swastik Equator SRI test bundle */\nconsole.log('integrity-verified');\n";
+  });
+
+  sriFile?.addEventListener("change", async () => {
+    const file = sriFile.files?.[0];
+    if (!file || !sriOut) return;
+    try {
+      const buf = await file.arrayBuffer();
+      const res = await computeSriIntegrity(new Uint8Array(buf), `file: ${file.name}`);
+      lastSriAttr = res.attr;
+      sriOut.textContent = res.text;
+    } catch (err) {
+      lastSriAttr = "";
+      sriOut.textContent = `SRI computation error: ${err.message}`;
     }
   });
 
-  btnDlCbom?.addEventListener("click", () => {
-    if (lastCbom) downloadFile(lastDownloadName, lastCbom, lastDownloadMime);
+  $("#btnRunSri")?.addEventListener("click", async () => {
+    if (!sriOut) return;
+    const raw = sriInput?.value || "";
+    if (!raw.length) {
+      lastSriAttr = "";
+      sriOut.textContent = "Paste asset text (JS/CSS) or choose a local file above to compute its SHA-384 SRI hash.";
+      return;
+    }
+    try {
+      const bytes = new TextEncoder().encode(raw);
+      const res = await computeSriIntegrity(bytes, "pasted content");
+      lastSriAttr = res.attr;
+      sriOut.textContent = res.text;
+    } catch (err) {
+      lastSriAttr = "";
+      sriOut.textContent = `SRI computation error: ${err.message}`;
+    }
+  });
+
+  $("#btnCopySri")?.addEventListener("click", () => {
+    if (!lastSriAttr) {
+      copyWithFeedback($("#btnCopySri"), "", "Copy Integrity Attribute", "Compute hash first");
+      return;
+    }
+    copyWithFeedback($("#btnCopySri"), lastSriAttr, "Copy Integrity Attribute", "Copied SRI Attr ✓");
+  });
+
+  /* Offline JWT Safety Inspector (UTF-8 TextDecoder) */
+  function decodeBase64UrlUtf8(seg) {
+    const norm = String(seg || "").replace(/-/g, "+").replace(/_/g, "/");
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(norm)) throw new Error("Invalid Base64URL encoding.");
+    const padLen = (4 - (norm.length % 4)) % 4;
+    const bin = atob(norm + "=".repeat(padLen));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i += 1) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+  }
+
+  function inspectJwtToken(rawToken) {
+    const tok = String(rawToken || "").trim().replace(/^Bearer\s+/i, "");
+    if (!tok) return "Paste a JWT (header.payload.signature) or click 'Load Demo Token'. Never paste live production secrets.";
+    const parts = tok.split(".");
+    if (parts.length === 5) return "Detected 5-part JWE (encrypted token). Header can be inspected separately, payload is encrypted.";
+    if (parts.length !== 3) return `Invalid JWT structure: expected 3 dot-separated segments, found ${parts.length}.`;
+
+    let header, payload;
+    try {
+      header = JSON.parse(decodeBase64UrlUtf8(parts[0]));
+      payload = JSON.parse(decodeBase64UrlUtf8(parts[1]));
+    } catch (err) {
+      return `Failed to decode JWT UTF-8 JSON: ${err.message}`;
+    }
+
+    const findings = [];
+    const alg = String(header?.alg ?? "").trim();
+    if (!alg || alg.toLowerCase() === "none") {
+      findings.push("[CRITICAL] JWT-ALG-NONE: Header specifies alg='none' (unsigned signature-bypass vulnerability!).");
+    } else if (/^HS/i.test(alg)) {
+      findings.push(`[INFO] Symmetric HMAC algorithm (${alg}): ensure strong >=256-bit secret & pin alg server-side.`);
+    }
+    if (!parts[2] && alg.toLowerCase() !== "none") {
+      findings.push("[CRITICAL] JWT-SIG-EMPTY: Signature segment is empty.");
+    }
+    if (header && typeof header === "object") {
+      if ("jku" in header) findings.push("[CRITICAL] JWT-JKU-INJECT: Remote 'jku' URL header present (SSRF / spoofed JWKS key-injection risk).");
+      if ("x5u" in header) findings.push("[CRITICAL] JWT-X5U-INJECT: Remote 'x5u' certificate URL present (SSRF / spoofed cert-chain risk).");
+      if ("jwk" in header || "x5c" in header) findings.push("[HIGH] JWT-EMBED-KEY: Embedded 'jwk'/'x5c' key material in header — never trust without pinning.");
+      if (typeof header.kid === "string" && /(\.\.|;|'|\"|\||\\)/.test(header.kid)) {
+        findings.push("[HIGH] JWT-KID-SUSPECT: 'kid' header contains path-traversal or injection metacharacters.");
+      }
+    }
+
+    const now = Math.floor(Date.now() / 1000);
+    if (!payload || typeof payload.exp !== "number") {
+      findings.push("[HIGH] JWT-NO-EXP: Missing numeric 'exp' claim (token does not expire automatically).");
+    } else if (payload.exp <= now) {
+      findings.push(`[HIGH] JWT-EXPIRED: Token expired at ${new Date(payload.exp * 1000).toISOString()}.`);
+    } else if (typeof payload.iat === "number" && payload.exp - payload.iat > 86400) {
+      findings.push(`[LOW] JWT-LONG-TTL: Token lifetime exceeds 24 hours (${Math.round((payload.exp - payload.iat) / 3600)}h).`);
+    }
+    if (typeof payload?.nbf === "number" && payload.nbf > now) {
+      findings.push(`[MEDIUM] JWT-NOT-YET-VALID: 'nbf' is in the future (${new Date(payload.nbf * 1000).toISOString()}).`);
+    }
+    if (typeof payload?.iat === "number" && payload.iat > now + 300) {
+      findings.push(`[MEDIUM] JWT-FUTURE-IAT: 'iat' is >5 min in the future (${new Date(payload.iat * 1000).toISOString()}).`);
+    }
+    if (payload && typeof payload === "object") {
+      const sensitive = Object.keys(payload).filter((k) => /^(?:password|passwd|secret|api_?key|private_?key|ssn|cvv|card)$/i.test(k));
+      if (sensitive.length) findings.push(`[HIGH] JWT-SENSITIVE-CLAIM: Sensitive key(s) in unencrypted payload: ${sensitive.join(", ")}.`);
+    }
+
+    const status = findings.some((f) => f.startsWith("[CRITICAL]"))
+      ? "CRITICAL RISK"
+      : findings.some((f) => f.startsWith("[HIGH]"))
+        ? "HIGH RISK"
+        : findings.length ? "ADVISORY NOTES" : "NO STRUCTURAL ISSUES";
+
+    return [
+      `OFFLINE JWT SAFETY INSPECTION — ${status}`,
+      "Note: Signature is NOT cryptographically verified offline without the issuer key.",
+      findings.length ? "\nFindings:\n" + findings.map((f) => ` - ${f}`).join("\n") : "\nNo header or claim anomalies detected.",
+      "\nDecoded Header:\n" + JSON.stringify(header, null, 2),
+      "\nDecoded Payload:\n" + JSON.stringify(payload, null, 2)
+    ].join("\n");
+  }
+
+  const jwtInput = $("#jwtInput");
+  const jwtOut = $("#jwtOutput");
+  $("#btnSampleJwt")?.addEventListener("click", () => {
+    const enc = (obj) => bytesToBase64(new TextEncoder().encode(JSON.stringify(obj))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    const demoHeader = { alg: "none", typ: "JWT", jku: "https://attacker.invalid/jwks.json" };
+    const demoPayload = { sub: "demo-user", name: "Ratan · नमस्ते", role: "viewer", iat: 1735000000, exp: 1735003600 };
+    if (jwtInput) jwtInput.value = `${enc(demoHeader)}.${enc(demoPayload)}.`;
+  });
+  $("#btnClearJwt")?.addEventListener("click", () => {
+    if (jwtInput) jwtInput.value = "";
+    if (jwtOut) jwtOut.textContent = "Cleared. Paste a JWT token to inspect headers & claims offline.";
+  });
+  $("#btnRunJwt")?.addEventListener("click", () => {
+    if (jwtOut) jwtOut.textContent = inspectJwtToken(jwtInput?.value || "");
   });
 })();

@@ -14,7 +14,10 @@
   <link rel="alternate" hreflang="en" href="https://swastik-equator.vercel.app/" />
   <link rel="alternate" hreflang="x-default" href="https://swastik-equator.vercel.app/" />
   <link rel="alternate" type="text/plain" title="LLMs Context" href="https://swastik-equator.vercel.app/llms.txt" />
+  <meta name="theme-color" content="#071120" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./assets/apple-touch-icon.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="alternate" type="application/rss+xml" title="Swastik Equator Security Advisories" href="./feed.xml" />
   <meta property="og:site_name" content="Swastik Equator" />
   <meta property="og:title" content="Swastik Equator — Global Ethical Hacking, AI Defense &amp; Enterprise Cybersecurity" />
@@ -22,8 +25,8 @@
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://swastik-equator.vercel.app/" />
   <meta property="og:image" content="https://swastik-equator.vercel.app/og-card.jpg" />
-  <meta property="og:image:width" content="1200" />
-  <meta property="og:image:height" content="630" />
+  <meta property="og:image:width" content="1344" />
+  <meta property="og:image:height" content="756" />
   <meta property="og:image:alt" content="Swastik Equator — Global Ethical Hacking, AI Defense &amp; Enterprise Cybersecurity" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Swastik Equator — Global Ethical Hacking &amp; AI Defense" />
@@ -190,6 +193,7 @@
   </script>
 </head>
 <body>
+  <a href="#top" class="skip-link visually-hidden">Skip to main content</a>
 
   <!-- Advisory Strip -->
   <div class="promo-bar" id="promoBar">
@@ -216,7 +220,7 @@
         </div>
       </a>
 
-      <nav class="nav-links" id="navLinks" aria-label="Primary navigation">
+      <nav class="nav-links" id="navLinks" aria-label="Primary">
         <a href="#services">Capabilities</a>
         <a href="#global">Global</a>
         <a href="#blueprints">Blueprints</a>
@@ -237,7 +241,7 @@
     </div>
   </header>
 
-  <main id="top">
+  <main id="top" tabindex="-1">
     <!-- Hero -->
     <section class="hero">
       <div class="container hero-grid">
@@ -293,15 +297,11 @@
         <div class="marquee-track-viewport">
           <div class="marquee-track">
             <span class="std-pill">OWASP Top 10:2025</span>
-            <span class="std-pill">OWASP ASVS 5.0</span>
             <span class="std-pill">OWASP Agentic ASI01–10</span>
             <span class="std-pill">MCP 2026-07-28</span>
             <span class="std-pill">NIST FIPS 203/204/205 PQC</span>
             <span class="std-pill">CycloneDX 1.7 CBOM</span>
-            <span class="std-pill">OpenVEX v0.2.0</span>
             <span class="std-pill">MITRE ATT&amp;CK v20</span>
-            <span class="std-pill">EU CRA Art. 14</span>
-            <span class="std-pill">CVSS 4.0 + EPSS v4</span>
             <span class="std-pill">NIST CSF 2.0</span>
             <span class="std-pill">NIST AI RMF</span>
             <span class="std-pill">ISO/IEC 27001:2022</span>
@@ -310,18 +310,14 @@
             <span class="std-pill">DPDP Act 2023</span>
             <span class="std-pill">CERT-In Directions 2022</span>
             <span class="std-pill">CIS Benchmarks</span>
-            <span class="std-pill">SLSA v1.2 Supply Chain</span>
+            <span class="std-pill">SLSA Supply Chain</span>
             <!-- Duplicate track for seamless CSS loop -->
             <span class="std-pill" aria-hidden="true">OWASP Top 10:2025</span>
-            <span class="std-pill" aria-hidden="true">OWASP ASVS 5.0</span>
             <span class="std-pill" aria-hidden="true">OWASP Agentic ASI01–10</span>
             <span class="std-pill" aria-hidden="true">MCP 2026-07-28</span>
             <span class="std-pill" aria-hidden="true">NIST FIPS 203/204/205 PQC</span>
             <span class="std-pill" aria-hidden="true">CycloneDX 1.7 CBOM</span>
-            <span class="std-pill" aria-hidden="true">OpenVEX v0.2.0</span>
             <span class="std-pill" aria-hidden="true">MITRE ATT&amp;CK v20</span>
-            <span class="std-pill" aria-hidden="true">EU CRA Art. 14</span>
-            <span class="std-pill" aria-hidden="true">CVSS 4.0 + EPSS v4</span>
             <span class="std-pill" aria-hidden="true">NIST CSF 2.0</span>
             <span class="std-pill" aria-hidden="true">NIST AI RMF</span>
             <span class="std-pill" aria-hidden="true">ISO/IEC 27001:2022</span>
@@ -330,7 +326,7 @@
             <span class="std-pill" aria-hidden="true">DPDP Act 2023</span>
             <span class="std-pill" aria-hidden="true">CERT-In Directions 2022</span>
             <span class="std-pill" aria-hidden="true">CIS Benchmarks</span>
-            <span class="std-pill" aria-hidden="true">SLSA v1.2 Supply Chain</span>
+            <span class="std-pill" aria-hidden="true">SLSA Supply Chain</span>
           </div>
         </div>
       </div>
@@ -349,7 +345,7 @@
           <div class="visual-frame">
             <picture>
               <source srcset="./assets/ai-defense-lattice.webp" type="image/webp" />
-              <img src="./assets/ai-defense-lattice.jpg" alt="Swastik Equator zero-trust lattice and AI defense architecture visualization" loading="lazy" width="1440" height="810" />
+              <img src="./assets/ai-defense-lattice.jpg" alt="Swastik Equator zero-trust lattice and AI defense architecture visualization" loading="lazy" width="1344" height="756" />
             </picture>
             <div class="visual-overlay">
               <div>
@@ -506,7 +502,7 @@
           <div class="visual-frame">
             <picture>
               <source srcset="./assets/soc-operations-mesh.webp" type="image/webp" />
-              <img src="./assets/soc-operations-mesh.jpg" alt="Isometric cybersecurity operations mesh architecture diagram" loading="lazy" width="1440" height="810" />
+              <img src="./assets/soc-operations-mesh.jpg" alt="Isometric cybersecurity operations mesh architecture diagram" loading="lazy" width="1344" height="756" />
             </picture>
             <div class="visual-overlay">
               <div>
@@ -520,13 +516,13 @@
           <div class="terminal-card" aria-label="Sample machine-readable security evidence preview">
             <div class="terminal-bar">
               <div class="term-dots" aria-hidden="true"><span></span><span></span><span></span></div>
-              <div class="term-tabs" role="tablist">
-                <button type="button" role="tab" aria-selected="true" class="term-tab active" data-term="sarif">SARIF 2.1.0</button>
-                <button type="button" role="tab" aria-selected="false" class="term-tab" data-term="asi03">ASI03 Redaction</button>
-                <button type="button" role="tab" aria-selected="false" class="term-tab" data-term="roe">RoE Ledger</button>
+              <div class="term-tabs" role="tablist" aria-label="Evidence schema previews">
+                <button type="button" id="tab-term-sarif" role="tab" aria-selected="true" aria-controls="terminalOutput" tabindex="0" class="term-tab active" data-term="sarif">SARIF 2.1.0</button>
+                <button type="button" id="tab-term-asi03" role="tab" aria-selected="false" aria-controls="terminalOutput" tabindex="-1" class="term-tab" data-term="asi03">ASI03 Redaction</button>
+                <button type="button" id="tab-term-roe" role="tab" aria-selected="false" aria-controls="terminalOutput" tabindex="-1" class="term-tab" data-term="roe">RoE Ledger</button>
               </div>
             </div>
-            <pre class="terminal-body" id="terminalOutput"></pre>
+            <pre class="terminal-body" id="terminalOutput" role="tabpanel" aria-labelledby="tab-term-sarif" tabindex="0"></pre>
             <div class="terminal-foot">
               <span>Sample output schema (no live client data)</span>
               <span>SHA-256 Verified</span>
@@ -673,14 +669,14 @@
           <p>Explore adversary tactics, regulatory mandates, and recommended defensive blueprints across six high-risk industry verticals.</p>
         </div>
         <div class="tabs" role="tablist" aria-label="Industry verticals">
-          <button type="button" class="tab-btn active" role="tab" data-ind="bfsi">BFSI &amp; FinTech</button>
-          <button type="button" class="tab-btn" role="tab" data-ind="saas">SaaS &amp; AI-Native</button>
-          <button type="button" class="tab-btn" role="tab" data-ind="health">Healthcare</button>
-          <button type="button" class="tab-btn" role="tab" data-ind="ecom">E-Commerce</button>
-          <button type="button" class="tab-btn" role="tab" data-ind="infra">Critical Cloud</button>
-          <button type="button" class="tab-btn" role="tab" data-ind="gov">Enterprise &amp; Edu</button>
+          <button type="button" id="tab-ind-bfsi" class="tab-btn active" role="tab" aria-selected="true" aria-controls="industryPanel" tabindex="0" data-ind="bfsi">BFSI &amp; FinTech</button>
+          <button type="button" id="tab-ind-saas" class="tab-btn" role="tab" aria-selected="false" aria-controls="industryPanel" tabindex="-1" data-ind="saas">SaaS &amp; AI-Native</button>
+          <button type="button" id="tab-ind-health" class="tab-btn" role="tab" aria-selected="false" aria-controls="industryPanel" tabindex="-1" data-ind="health">Healthcare</button>
+          <button type="button" id="tab-ind-ecom" class="tab-btn" role="tab" aria-selected="false" aria-controls="industryPanel" tabindex="-1" data-ind="ecom">E-Commerce</button>
+          <button type="button" id="tab-ind-infra" class="tab-btn" role="tab" aria-selected="false" aria-controls="industryPanel" tabindex="-1" data-ind="infra">Critical Cloud</button>
+          <button type="button" id="tab-ind-gov" class="tab-btn" role="tab" aria-selected="false" aria-controls="industryPanel" tabindex="-1" data-ind="gov">Enterprise &amp; Edu</button>
         </div>
-        <div class="industry-panel reveal" id="industryPanel"></div>
+        <div class="industry-panel reveal" id="industryPanel" role="tabpanel" aria-labelledby="tab-ind-bfsi" tabindex="0"></div>
       </div>
     </section>
 
@@ -694,18 +690,18 @@
         </div>
 
         <div class="tool-tabs" role="tablist" aria-label="Security diagnostic tools">
-          <button type="button" class="tool-tab active" role="tab" data-tool="posture">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+          <button type="button" id="tab-tool-posture" class="tool-tab active" role="tab" aria-selected="true" aria-controls="panePosture" tabindex="0" data-tool="posture">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
             NIST CSF 2.0 Posture Audit
           </button>
-          <button type="button" class="tool-tab" role="tab" data-tool="headers">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h4M8 17h8"/></svg>
+          <button type="button" id="tab-tool-headers" class="tool-tab" role="tab" aria-selected="false" aria-controls="paneHeaders" tabindex="-1" data-tool="headers">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M8 14h4M8 17h8"/></svg>
             HTTP Headers &amp; CSP Auditor
           </button>
         </div>
 
         <!-- Tool 1: Posture Assessment -->
-        <div class="tool-pane active" id="panePosture">
+        <div class="tool-pane active" id="panePosture" role="tabpanel" aria-labelledby="tab-tool-posture" tabindex="0">
           <div class="assess-layout">
             <div id="assessDomains"></div>
 
@@ -724,7 +720,7 @@
               <div class="tier-badge" id="scoreTier">Elevated Risk</div>
               <h4 style="margin:0 0 6px;font-size:12px;font-family:var(--font-mono);text-transform:uppercase;letter-spacing:0.1em;color:var(--muted)">30/60/90-Day Roadmap</h4>
               <ul class="roadmap-list" id="scoreRoadmap"></ul>
-              <div style="display:flex;flex-direction:column;gap:8px">
+              <div class="posture-actions" style="display:flex;flex-direction:column;gap:8px">
                 <button type="button" class="btn btn-primary btn-sm" id="btnSendAssessToAi">Generate AI Remediation Plan →</button>
                 <div style="display:flex;gap:8px">
                   <button type="button" class="btn btn-sm" style="flex:1" id="btnExportMd">.MD</button>
@@ -737,7 +733,7 @@
         </div>
 
         <!-- Tool 2: HTTP Security Headers & CSP Auditor -->
-        <div class="tool-pane" id="paneHeaders">
+        <div class="tool-pane" id="paneHeaders" role="tabpanel" aria-labelledby="tab-tool-headers" tabindex="0" hidden>
           <div class="auditor-grid">
             <div class="auditor-card">
               <h3 style="margin:0 0 6px;font-size:18px">Paste Raw HTTP Response Headers</h3>
@@ -755,7 +751,7 @@
             </div>
 
             <div class="auditor-card">
-              <div class="audit-grade-head">
+              <div class="audit-grade-head" aria-live="polite">
                 <div class="grade-box" id="headerGrade">A+</div>
                 <div>
                   <strong style="display:block;font-size:17px" id="headerVerdict">Enterprise Hardened</strong>
@@ -769,32 +765,100 @@
       </div>
     </section>
 
-    <!-- Interactive Readiness Lab (PQC, MCP 2026 & CBOM) -->
+    <!-- Interactive Readiness Lab (PQC, MCP 2026, CBOM & SRI/JWT) -->
     <section class="band" id="readiness-lab">
       <div class="container">
         <div class="sec-head reveal">
-          <span class="sec-kicker">Interactive Lab · Zero Upload</span>
-          <h2>PQC (FIPS 203/204/205), MCP 2026, CycloneDX 1.7 CBOM, EPSS/KEV &amp; Sigma v2 Lab</h2>
-          <p>Validate TLS/SSH crypto against NIST FIPS 203/204/205 (ML-KEM / ML-DSA / SLH-DSA), audit MCP 2026-07-28 headers, generate CycloneDX 1.7 CBOM or OpenVEX v0.2.0 statements, triage CVSS 4.0 + EPSS v4 + CISA KEV (EU CRA Art. 14), or build Sigma v2 ATT&amp;CK v20 rules — 100% locally in your browser.</p>
+          <span class="sec-kicker">Interactive Lab v2.1 · Zero Upload</span>
+          <h2>PQC (FIPS 203/204/205), MCP 2026, CycloneDX 1.7 CBOM, SRI/JWT, EPSS/KEV &amp; Sigma v2 Lab</h2>
+          <p>Comment-stripping &amp; negation-aware NIST FIPS 203/204 checks, JSON-aware MCP 2026-07-28 audits, schema-valid CycloneDX 1.7 CBOM generation, and offline WebCrypto SRI SHA-384 / JWT safety inspection — 100% inside your browser.</p>
         </div>
         <div class="tabs" role="tablist" aria-label="Readiness lab tools">
-          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-labtab="pqc">PQC Readiness (ML-KEM/SLH-DSA)</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-labtab="mcp">MCP 2026-07-28 Audit</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-labtab="cbom">CycloneDX 1.7 CBOM</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-labtab="epss">EPSS / KEV &amp; EU CRA</button>
-          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-labtab="vex">OpenVEX / Sigma v2</button>
+          <button type="button" id="tab-lab-pqc" class="tab-btn active" role="tab" aria-selected="true" aria-controls="panel-lab-pqc" tabindex="0" data-labtab="pqc">PQC Readiness (ML-KEM/SLH-DSA)</button>
+          <button type="button" id="tab-lab-mcp" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-lab-mcp" tabindex="-1" data-labtab="mcp">MCP 2026-07-28 Audit</button>
+          <button type="button" id="tab-lab-cbom" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-lab-cbom" tabindex="-1" data-labtab="cbom">CycloneDX 1.7 CBOM</button>
+          <button type="button" id="tab-lab-sri" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-lab-sri" tabindex="-1" data-labtab="sri">SRI SHA-384 &amp; JWT Inspector</button>
+          <button type="button" id="tab-lab-epss" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-lab-epss" tabindex="-1" data-labtab="epss">EPSS / KEV &amp; EU CRA</button>
+          <button type="button" id="tab-lab-vex" class="tab-btn" role="tab" aria-selected="false" aria-controls="panel-lab-vex" tabindex="-1" data-labtab="vex">OpenVEX / Sigma v2</button>
         </div>
-        <div class="form-card reveal">
+
+        <div class="form-card lab-pane reveal" id="panel-lab-pqc" role="tabpanel" aria-labelledby="tab-lab-pqc" tabindex="0">
           <div class="field">
-            <label for="labInput" id="labLabel">Paste TLS / SSH / crypto config snippet to analyze locally:</label>
-            <textarea id="labInput" rows="4" placeholder="ssl_protocols TLSv1.3; ssl_ecdh_curve X25519MLKEM768:X25519;"></textarea>
+            <label for="labInput">Paste TLS / SSH / crypto config snippet (comments stripped, negation-aware):</label>
+            <textarea id="labInput" rows="4" spellcheck="false" placeholder="ssl_protocols TLSv1.3;&#10;ssl_ecdh_curve X25519MLKEM768;"></textarea>
           </div>
           <div style="display:flex;gap:10px;flex-wrap:wrap">
-            <button type="button" class="btn btn-primary btn-sm" id="btnRunLab">Run Local Analysis →</button>
-            <button type="button" class="btn btn-sm" id="btnLabSample">Load Sample</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnRunPqc">Run PQC Analysis →</button>
+            <button type="button" class="btn btn-sm" id="btnSamplePqc">Load Sample</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btnClearPqc">Clear</button>
+          </div>
+          <pre class="brief-box lab-out" id="labOutput" aria-live="polite">Paste a TLS/SSH snippet or click "Load Sample", then run analysis — zero data leaves your browser.</pre>
+        </div>
+
+        <div class="form-card lab-pane" id="panel-lab-mcp" role="tabpanel" aria-labelledby="tab-lab-mcp" tabindex="0" hidden>
+          <div class="field">
+            <label for="labMcpInput">Paste MCP headers or JSON config (MCP 2026-07-28 stateless audit):</label>
+            <textarea id="labMcpInput" rows="5" spellcheck="false" placeholder='{"auth":"oauth 2.1","pkce":true,"iss":"https://auth.example.com","headers":{"Mcp-Method":"tools/call","Mcp-Name":"search_docs"}}'></textarea>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" class="btn btn-primary btn-sm" id="btnRunMcp">Run MCP Audit →</button>
+            <button type="button" class="btn btn-sm" id="btnSampleMcp">Load Header Sample</button>
+            <button type="button" class="btn btn-sm" id="btnSampleMcpJson">Load JSON Sample</button>
+            <button type="button" class="btn btn-sm btn-ghost" id="btnClearMcp">Clear</button>
+          </div>
+          <pre class="brief-box lab-out" id="labMcpOutput" aria-live="polite">Paste MCP headers or JSON config, then run analysis — zero data leaves your browser.</pre>
+        </div>
+
+        <div class="form-card lab-pane" id="panel-lab-cbom" role="tabpanel" aria-labelledby="tab-lab-cbom" tabindex="0" hidden>
+          <div class="field">
+            <label for="labCbomInput">Comma- or newline-separated cryptographic algorithms for CycloneDX 1.7 CBOM:</label>
+            <textarea id="labCbomInput" rows="4" spellcheck="false" placeholder="X25519MLKEM768, ML-DSA-65, AES-256-GCM, AES-256-CBC, SHA-384, RSA-2048"></textarea>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button type="button" class="btn btn-primary btn-sm" id="btnRunCbom">Generate CycloneDX 1.7 CBOM →</button>
+            <button type="button" class="btn btn-sm" id="btnSampleCbom">Load Sample</button>
             <button type="button" class="btn btn-emerald btn-sm" id="btnDownloadCbom" style="display:none">Download cbom.json</button>
           </div>
-          <pre class="brief-box" id="labOutput" style="display:block;margin-top:14px">Select a tool above and click "Run Local Analysis" — zero data leaves your browser.</pre>
+          <div class="lab-warn" id="labCbomNotice" role="alert" hidden></div>
+          <pre class="brief-box lab-out" id="labCbomOutput" aria-live="polite">Enter algorithms and generate a schema-valid CycloneDX 1.7 CBOM with exact NIST quantum security levels.</pre>
+        </div>
+
+        <div class="lab-pane" id="panel-lab-sri" role="tabpanel" aria-labelledby="tab-lab-sri" tabindex="0" hidden>
+          <div class="auditor-grid">
+            <div class="auditor-card">
+              <h3 style="margin:0 0 6px;font-size:18px">WebCrypto SRI SHA-384 Generator</h3>
+              <p style="margin:0 0 12px;font-size:13.5px;color:var(--muted)">Compute Subresource Integrity hashes locally via <code>crypto.subtle.digest</code>. Zero server uploads.</p>
+              <div class="field">
+                <label for="sriInput">Asset content (JS/CSS text):</label>
+                <textarea id="sriInput" rows="5" spellcheck="false" placeholder="console.log('verified bundle');"></textarea>
+              </div>
+              <div class="field">
+                <label for="sriFile">Or hash a local file directly in-browser:</label>
+                <input type="file" id="sriFile" class="file-input" accept=".js,.mjs,.css,.json,.txt,.wasm" />
+              </div>
+              <div style="display:flex;gap:9px;flex-wrap:wrap">
+                <button type="button" class="btn btn-primary btn-sm" id="btnRunSri">Compute SHA-384 →</button>
+                <button type="button" class="btn btn-sm" id="btnSampleSri">Load Sample JS</button>
+                <button type="button" class="btn btn-sm" id="btnCopySri">Copy Integrity Attribute</button>
+              </div>
+              <pre class="brief-box lab-out" id="sriOutput" aria-live="polite">Paste script/stylesheet content or select a local file to generate its SRI SHA-384 digest.</pre>
+            </div>
+
+            <div class="auditor-card">
+              <h3 style="margin:0 0 6px;font-size:18px">Offline JWT Safety Inspector</h3>
+              <p style="margin:0 0 12px;font-size:13.5px;color:var(--muted)">Decode headers &amp; claims via UTF-8 <code>TextDecoder</code>. Flags <code>alg: "none"</code>, <code>jku</code>/<code>x5u</code>, missing <code>exp</code> &amp; expired tokens.</p>
+              <div class="field">
+                <label for="jwtInput">Paste JWT token (header.payload.signature — never paste live prod secrets):</label>
+                <textarea id="jwtInput" rows="5" spellcheck="false" placeholder="eyJhbGciOi..."></textarea>
+              </div>
+              <div style="display:flex;gap:9px;flex-wrap:wrap">
+                <button type="button" class="btn btn-primary btn-sm" id="btnRunJwt">Inspect JWT →</button>
+                <button type="button" class="btn btn-sm" id="btnSampleJwt">Load Demo Token</button>
+                <button type="button" class="btn btn-sm btn-ghost" id="btnClearJwt">Clear</button>
+              </div>
+              <pre class="brief-box lab-out" id="jwtOutput" aria-live="polite">Paste a JWT token to audit headers and claims offline without network calls.</pre>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -1079,11 +1143,11 @@
             <div class="form-row">
               <div class="field">
                 <label for="reqOrg">Organization / Company *</label>
-                <input id="reqOrg" required placeholder="e.g. Acme FinTech Pvt. Ltd." />
+                <input id="reqOrg" required autocomplete="organization" placeholder="e.g. Acme FinTech Pvt. Ltd." />
               </div>
               <div class="field">
                 <label for="reqEmail">Work Email *</label>
-                <input id="reqEmail" type="email" required placeholder="name@company.com" />
+                <input id="reqEmail" type="email" required autocomplete="email" placeholder="name@company.com" />
               </div>
             </div>
             <div class="form-row">
@@ -1141,6 +1205,7 @@
             <button type="submit" class="btn btn-primary btn-block">Generate NDA-Ready Scoping Brief →</button>
           </form>
 
+          <div class="lab-warn" id="briefRedactionNote" role="status" hidden></div>
           <div class="brief-box" id="briefBox"></div>
           <div id="briefActions" style="display:none;gap:9px;flex-wrap:wrap;margin-top:12px">
             <a class="btn btn-primary btn-sm" id="btnSendMail" href="mailto:patelratan460@gmail.com">Send via Email</a>
@@ -1184,6 +1249,7 @@
             <li><a href="#platforms">Unified Defense Stack</a></li>
             <li><a href="#tools">NIST Posture Audit</a></li>
             <li><a href="#tools">HTTP Header Auditor</a></li>
+            <li><a href="#readiness-lab">PQC / MCP / CBOM / SRI Lab</a></li>
             <li><a href="#ai-advisor">AI Security Advisor</a></li>
             <li><a href="#research">Research Briefings</a></li>
           </ul>
@@ -1210,7 +1276,7 @@
   </footer>
 
   <!-- Specification / Advisory Modal -->
-  <div class="modal-backdrop" id="serviceModal" role="dialog" aria-modal="true" aria-labelledby="serviceModalTitle">
+  <div class="modal-backdrop" id="serviceModal" role="dialog" aria-modal="true" aria-labelledby="serviceModalTitle" aria-hidden="true">
     <div class="modal" id="modalBody"><h3 id="serviceModalTitle" class="sr-only">Detail Modal</h3></div>
   </div>
 
